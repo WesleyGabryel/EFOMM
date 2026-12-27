@@ -98,3 +98,27 @@ export async function api(path,method='GET',data){
  let r;try{r=await res.json()}catch{throw Error('Servidor indisponível.')}
  if(!res.ok){const e=Error(r.error||'Erro de conexão.');e.status=res.status;throw e}return r;
 }
+
+// Handwritten sheets have independent per-question documents to avoid the main progress document limit.
+export function notebookIdentity(){return pagesMode&&user?.uid?{scope:user.uid,cloud:true}:{scope:'local',cloud:false}}
+function notebookRef(scope,key){
+ if(!pagesMode||!user||user.uid!==scope||auth?.currentUser?.uid!==scope)throw Error('Conta Google alterada. Reabra a questão.');
+ return firebase.firestore.doc(db,'users',scope,'notebooks',encodeURIComponent(key));
+}
+export async function readNotebook(scope,key){
+ const ref=notebookRef(scope,key);
+ const snap=await deadline(firebase.firestore.getDocFromServer(ref),8000,'Firebase não respondeu. Folha disponível no navegador.');
+ if(!snap.exists())return null;
+ const {version,content}=snap.data();return {version,sheet:JSON.parse(content)};
+}
+export async function writeNotebook(scope,key,value,expected){
+ const content=JSON.stringify(value.sheet);
+ if(new TextEncoder().encode(content).length>750000)throw Error('Folha grande demais para o Firebase. Sua cópia local foi mantida; exporte se necessário.');
+ const ref=notebookRef(scope,key);
+ return deadline(firebase.firestore.runTransaction(db,async tx=>{
+  if(auth.currentUser?.uid!==scope)throw Error('Conta Google alterada.');
+  const snap=await tx.get(ref),version=snap.exists()?snap.data().version:null;
+  if(version!==expected)throw Error('A folha na nuvem mudou. Tente sincronizar novamente.');
+  tx.set(ref,{version:value.version,content,updatedAt:firebase.firestore.serverTimestamp()});
+ },{maxAttempts:1}),10000,'Firebase demorou para salvar. A folha continua neste navegador.');
+}
