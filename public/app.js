@@ -10,7 +10,7 @@ import {QUESTIONS,pickQuestions,mockQuestions} from './questions.js';
 import * as E from './engine.js';
 import * as transport from './transport.js?v=12';
 const {api}=transport;
-const googlePages=location.hostname.endsWith('.github.io');
+const googlePages=typeof location!=='undefined'&&location.hostname.endsWith('.github.io');
 let googleEntered=false;
 import {STARTER_GUIDES} from './guide.js';
 import {PAST_EXAMS,EXAM_LEVELS,EXAM_ITEMS,getExamItem} from './past-exams.js';
