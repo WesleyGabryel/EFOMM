@@ -108,9 +108,32 @@ export function monthlyReport(s,month=today().slice(0,7)){
  const subjects=SUBJECTS.map(sub=>({...sub,...subjectStats(s,sub.id,month)})),total=subjects.reduce((n,x)=>n+x.total,0),correct=subjects.reduce((n,x)=>n+x.correct,0),active=new Set([...s.sessions,...s.attempts].filter(x=>x.date.startsWith(month)).map(x=>x.date)).size;
  return {month,subjects,total,correct,accuracy:total?Math.round(100*correct/total):null,minutes:subjects.reduce((n,x)=>n+x.minutes,0),active,weakest:subjects.filter(x=>x.objective&&x.total>0).sort((a,b)=>a.accuracy-b.accuracy)[0],writings:s.writings.filter(x=>x.date.startsWith(month)).length,mocks:s.mocks.filter(x=>x.date.startsWith(month)).length,officials:s.officials.filter(x=>x.date.startsWith(month)).length};
 }
-export function aiPrompt(s,topic,question=null,extra=''){
- const t=T[topic],sub=SUBJECTS.find(x=>x.id===t?.subject),a=t?topicStats(s,t.id):null;
- return 'Atue como tutor de preparação EFOMM. Meu nível é iniciante; explique em português simples, do zero, em passos curtos, sem pular pré-requisitos. Matéria: '+(sub?.name||'geral')+'. Assunto: '+(t?.title||'planejamento')+'. Autodiagnóstico: '+(CONFIDENCE.find(x=>x.id===s.diagnostic[topic])?.label||'Ainda não avaliado')+'. Desempenho no assunto: '+(a?.attempts?a.correct+' acertos em '+a.attempts+' tentativas recentes':'sem dados suficientes')+'. '+(question?'Treino autoral: '+question.stem+' Alternativas: '+question.options.map((x,i)=>String.fromCharCode(65+i)+') '+x).join('; ')+'. ':'')+(extra?'Dúvida: '+extra+'. ':'')+'Comece com uma analogia e um exemplo resolvido. Depois proponha 3 exercícios graduais, sem revelar imediatamente as respostas. Corrija minhas tentativas, explique erros e termine com revisão. Não invente dados do edital.';
+const TUTOR_BASE='Você é meu professor particular de preparação para a EFOMM (Escola de Formação de Oficiais da Marinha Mercante). Estou começando do zero absoluto: não presuma que eu saiba tabuada, frações, gramática, inglês ou fórmulas. Ensine em português brasileiro, com linguagem simples, respeitosa, como para um aluno que está aprendendo pela primeira vez.';
+const TUTOR_RULES='Defina os termos, explique por que cada passo é necessário e use exemplos cotidianos. Em Matemática e Física, escreva cada operação, substituição, unidade e cálculo intermediário; explique de onde vem a fórmula e como conferir o resultado. Em Português, mostre a regra com exemplos; em Inglês, traduza as palavras essenciais e explique a gramática. Não invente enunciados, respostas, dados do edital ou critérios oficiais. Se faltarem informações ou imagens, peça a página completa antes de concluir.';
+const tutorDoubt=x=>typeof x==='string'?x.trim().slice(0,3000):'';
+const modeInstruction=mode=>mode==='hint'?'Dê apenas uma pista inicial e uma pergunta orientadora. Não revele a alternativa correta, o resultado final nem uma resolução completa; aguarde minha tentativa.':'Ensine primeiro o conceito e os pré-requisitos necessários. Depois resolva a questão exata, linha por linha, justificando cada passo, e confira o resultado e as alternativas. Mostre o erro mais comum, dê uma dica de memória e proponha uma questão semelhante MAIS FÁCIL, uma de cada vez. Aguarde minha resposta antes de revelar o gabarito desse novo exercício.';
+export function aiPrompt(s,topic,question=null,extra='',mode='teach',attempt){
+ const t=T[topic],sub=SUBJECTS.find(x=>x.id===t?.subject);
+ const info=[TUTOR_BASE,'Matéria: '+(sub?.name||'geral')+'. Assunto: '+(t?.title||'dúvida geral de estudos')+'.',TUTOR_RULES];
+ if(question){
+  info.push('Questão autoral selecionada: '+question.stem+'\nAlternativas:\n'+question.options.map((x,i)=>String.fromCharCode(65+i)+') '+x).join('\n'));
+  if(Number.isInteger(attempt)&&attempt>=0&&attempt<question.options.length)info.push('Minha tentativa: '+String.fromCharCode(65+attempt)+') '+question.options[attempt]);
+  if(mode!=='hint'&&Number.isInteger(attempt))info.push('Gabarito cadastrado: '+String.fromCharCode(65+question.answer)+'. Confira independentemente; se houver inconsistência, aponte-a.');
+ }else info.push('Quero uma miniaula organizada em: pré-requisitos, teoria simples, exemplo guiado, prática comigo e resumo curto.');
+ if(tutorDoubt(extra))info.push('Minha dúvida: '+tutorDoubt(extra));
+ info.push(question?modeInstruction(mode):'Comece com a explicação mais elementar; dê um exemplo resolvido e peça que eu faça um exercício semelhante. Aguarde minha tentativa, corrija com calma e só depois avance. Se eu pedir uma explicação de uma questão que não colei, solicite o enunciado.');
+ return info.join('\n\n');
+}
+export function examTutorPrompt(s,q,exam,excerpt='',extra='',mode='teach',record=null){
+ if(!q||!exam)throw Error('Selecione uma questão da prova.');
+ const t=T[q.topic],sub=SUBJECTS.find(x=>x.id===q.subject);
+ const info=[TUTOR_BASE,TUTOR_RULES,'Questão de prova real: EFOMM '+q.year+', caderno '+exam.color+', '+sub.name+', questão '+q.number+', página aproximada '+q.page+'. Assunto provável: '+t.title+'.'];
+ if(excerpt)info.push('Trecho extraído do PDF (pode conter erros de OCR, símbolos errados ou estar incompleto; NÃO adivinhe dados):\n'+excerpt);
+ info.push('Se precisar de alternativas, texto-base, figuras ou símbolos exatos, peça que eu anexe uma captura da página ou o PDF original. Não crie uma versão própria da questão.');
+ if(record&&record.choice!=='?')info.push('Minha tentativa: alternativa '+record.choice+'.');
+ if(record&&mode!=='hint')info.push(q.answer==='X'?'A questão consta como anulada no gabarito fornecido. Explique o conteúdo, sem fingir que há alternativa oficial correta.':'Gabarito fornecido ('+exam.source+'): '+q.answer+'. Confira o raciocínio antes de aceitar a letra.');
+ if(tutorDoubt(extra))info.push('Minha dúvida: '+tutorDoubt(extra));
+ info.push(modeInstruction(mode));return info.join('\n\n');
 }
 
 // XP is derived from saved learning evidence; no reset, no manually settable XP balance.
