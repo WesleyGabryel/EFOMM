@@ -12,7 +12,7 @@ test('owner-private preview uses only demonstration browser storage, persists ed
   globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
   const {api}=await import(pathToFileURL(join(dir,'transport.mjs')));
   assert.deepEqual(await api('status'),{authenticated:true,setup:false,preview:true,email:null});
-  const d=await api('state');assert(d.state.settings.onboarded);assert(d.state.plan.blocks.length>0);
+  const d=await api('state');assert.equal(d.state.settings.onboarded,false);assert(d.state.plan.blocks.length>0);
   d.state.profile.target='Demonstração';const result=await api('state','PUT',d);assert.equal(result.revision,1);
   assert.equal((await api('state')).state.profile.target,'Demonstração');
   await assert.rejects(api('state','PUT',d),/outra aba/);
