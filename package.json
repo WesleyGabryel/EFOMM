@@ -1,8 +1,14 @@
 {
   "name": "wesley-rumo-efomm",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "engines":{"node":">=22.13.0"},
-  "scripts":{"start":"node src/server.mjs","test":"node --test","check":"node --check public/app.js && node --check public/curriculum.js && node --check public/questions.js && node --check public/engine.js && node --check src/server.mjs"}
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test",
+    "check": "node --check public/app.js && node --check public/curriculum.js && node --check public/questions.js && node --check public/engine.js && node --check src/server.mjs && node --check public/guide.js && node --check public/transport.js"
+  }
 }

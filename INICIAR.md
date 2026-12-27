@@ -31,7 +31,7 @@ Não há dependências adicionais nem necessidade de um serviço pago. Mantenha 
 - Raio-X de 67 módulos de Matemática, Física, Português, Inglês e Redação, com níveis, pré-requisitos e autodiagnóstico.
 - Rotina ajustável em nove turnos, carga semanal e plano de sete dias, com prévia, confirmação e reajuste baseado no progresso.
 - Miniaulas autorais, exemplos resolvidos, prática guiada e links de aulas e materiais gratuitos.
-- 215 questões autorais de múltipla escolha com resolução, filtros, simulados de 80 questões, histórico, caderno de erros e revisão espaçada.
+- 764 questões autorais de múltipla escolha com resolução, filtros, simulados de 80 questões, histórico, caderno de erros e revisão espaçada.
 - Provas e gabaritos oficiais da Marinha reunidos por edição, para resolver no original e registrar seus acertos manualmente.
 - Redação com propostas de treino, checklist e histórico; correção humana ou por tutor externo não incluída.
 - Progresso mensal, calendário, sequência, minutos realmente estudados e registros.
@@ -53,6 +53,14 @@ cp -a ~/.local/share/wesley-efomm ~/backup-wesley-efomm
 ```
 
 Guarde o backup em um local privado. Não envie arquivos SQLite, credenciais ou backups ao GitHub.
+
+## Novidades da versão 1.1
+
+- Níveis progressivos de XP, conquistas, missões diárias e trilha de evolução. Não há nível máximo fixado.
+- 67 flashcards de autoavaliação, com revisão independente da nota de simulados.
+- Guias detalhados para 12 módulos iniciais e novas videoaulas públicas.
+- O plano é reavaliado quando você abre a plataforma em um novo dia.
+- A prévia online privada é separada do aplicativo local. Não use senha real nela: os dados de demonstração ficam apenas no navegador.
 
 ## Verificações
 

@@ -17,7 +17,7 @@ const str=(x,max=4000)=>typeof x==='string'?x.slice(0,max):'';
 const int=(x,min,max)=>Number.isInteger(x)?Math.min(max,Math.max(min,x)):min;
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const arr=(x,max)=>{if(!Array.isArray(x))return [];if(x.length>max)throw Error('Limite de registros atingido. Exporte uma cópia do progresso antes de continuar.');return x};
-export function initialState(){return {schema:1,profile:{name:'Wesley',campus:'A definir',target:'Próximo processo seletivo',examDate:'',start:today()},routine:{weekdays:{morning:180,afternoon:0,night:60},saturday:{morning:120,afternoon:60,night:0},sunday:{morning:120,afternoon:60,night:0}},diagnostic:{},lessons:{},reviews:{},attempts:[],errors:{},sessions:[],plan:null,notes:{},writings:[],mocks:[],officials:[],settings:{onboarded:false},created:today()}}
+export function initialState(){return {schema:1,profile:{name:'Wesley',campus:'A definir',target:'Próximo processo seletivo',examDate:'',start:today()},routine:{weekdays:{morning:180,afternoon:0,night:60},saturday:{morning:120,afternoon:60,night:0},sunday:{morning:120,afternoon:60,night:0}},diagnostic:{},lessons:{},reviews:{},flashcards:{},attempts:[],errors:{},sessions:[],plan:null,notes:{},writings:[],mocks:[],officials:[],settings:{onboarded:false},created:today()}}
 export function sanitizeState(input){
  if(!obj(input)||input.schema!==1)throw Error('Formato do progresso inválido.');
  const s=initialState();
@@ -27,6 +27,7 @@ export function sanitizeState(input){
   const c=input.diagnostic?.[t.id];if(CONFIDENCE.some(x=>x.id===c))s.diagnostic[t.id]=c;
   const l=input.lessons?.[t.id];if(obj(l)&&validDay(l.date))s.lessons[t.id]={date:l.date};
   const r=input.reviews?.[t.id];if(obj(r)&&validDay(r.due))s.reviews[t.id]={due:r.due,index:int(r.index,0,INTERVALS.length-1)};
+  const card=input.flashcards?.[t.id];if(obj(card)&&validDay(card.due))s.flashcards[t.id]={due:card.due,index:int(card.index,0,INTERVALS.length-1)};
   if(typeof input.notes?.[t.id]==='string')s.notes[t.id]=str(input.notes[t.id],10000);
  }
  for(const a of arr(input.attempts,100000)){let q=Q[a?.qid];if(!q||!validDay(a.date)||!Number.isInteger(a.choice)||a.choice<0||a.choice>=q.options.length)continue;s.attempts.push({qid:q.id,topic:q.topic,subject:q.subject,choice:a.choice,correct:a.choice===q.answer,date:a.date,mode:['treino','simulado','revisão'].includes(a.mode)?a.mode:'treino'})}
@@ -43,9 +44,9 @@ export function sanitizeState(input){
  s.settings.onboarded=!!input.settings?.onboarded;s.created=validDay(input.created)?input.created:today();return s;
 }
 export const weeklyMinutes=routine=>GROUPS.reduce((sum,g)=>sum+(g.id==='weekdays'?5:1)*PERIODS.reduce((a,p)=>a+int(routine?.[g.id]?.[p.id],0,480),0),0);
-export function topicStats(s,topic){const a=s.attempts.filter(x=>x.topic===topic).slice(-12),c=a.filter(x=>x.correct).length;return{attempts:a.length,correct:c,accuracy:a.length?Math.round(100*c/a.length):null,unique:new Set(a.map(x=>x.qid)).size}}
+export function topicStats(s,topic){const a=s.attempts.filter(x=>x.topic===topic).slice(-12),c=a.filter(x=>x.correct).length;return{attempts:a.length,correct:c,accuracy:a.length?Math.round(100*c/a.length):null,unique:new Set(a.map(x=>x.qid)).size,uniqueAccuracy:a.length?Math.round(100*[...new Map(a.map(x=>[x.qid,x.correct])).values()].filter(Boolean).length/new Set(a.map(x=>x.qid)).size):null}}
 export function subjectStats(s,subject,month=null){const a=s.attempts.filter(x=>x.subject===subject&&(!month||x.date.startsWith(month))),c=a.filter(x=>x.correct).length,minutes=s.sessions.filter(x=>T[x.topic]?.subject===subject&&(!month||x.date.startsWith(month))).reduce((v,x)=>v+x.minutes,0),topics=TOPICS.filter(t=>t.subject===subject);return {total:a.length,correct:c,accuracy:a.length?Math.round(100*c/a.length):null,minutes,studied:topics.filter(t=>s.lessons[t.id]).length,topics:topics.length}}
-export function readiness(s,t){let a=topicStats(s,t.id),self=CONFIDENCE.find(c=>c.id===s.diagnostic[t.id])?.score??0;if(t.subject==='red')return s.lessons[t.id]?'praticando':'pendente';if(a.unique>=Math.min(3,QUESTIONS.filter(q=>q.topic===t.id).length)&&a.unique>0&&a.accuracy>=80&&s.lessons[t.id])return 'consolidado';return s.lessons[t.id]||a.attempts||self>0?'em estudo':'pendente'}
+export function readiness(s,t){let a=topicStats(s,t.id),self=CONFIDENCE.find(c=>c.id===s.diagnostic[t.id])?.score??0;if(t.subject==='red')return s.lessons[t.id]?'praticando':'pendente';if(a.unique>=Math.min(3,QUESTIONS.filter(q=>q.topic===t.id).length)&&a.unique>0&&a.uniqueAccuracy>=80&&s.lessons[t.id])return 'consolidado';return s.lessons[t.id]||a.attempts||self>0?'em estudo':'pendente'}
 export function dueReviews(s,date=today()){return TOPICS.filter(t=>s.reviews[t.id]?.due<=date).sort((a,b)=>s.reviews[a.id].due.localeCompare(s.reviews[b.id].due))}
 export function incompleteErrors(s,date=today()){return Object.entries(s.errors).filter(([id,e])=>Q[id]&&!e.resolved).map(([id,e])=>({question:Q[id],...e,overdue:e.due<=date})).sort((a,b)=>a.due.localeCompare(b.due))}
 function topicRank(s,t,virtual,used){let r=readiness(s,t),self=CONFIDENCE.find(c=>c.id===s.diagnostic[t.id])?.score??0,st=topicStats(s,t.id);return (r==='consolidado'?75:0)+t.order*5+self*3+(st.accuracy??0)*.05+(virtual[t.id]||0)*19+(used.has(t.id)?25:0)}
@@ -61,7 +62,7 @@ export function buildPlan(s,start=today()){
     else{
      const priority=SUBJECTS.map((sub,i)=>{const st=subjectStats(s,sub.id),dayCount=blocks.filter(b=>b.date===date&&T[b.topic].subject===sub.id).length,allCount=blocks.filter(b=>T[b.topic].subject===sub.id).length,gap=st.accuracy==null?35:100-st.accuracy,base=sub.id==='mat'||sub.id==='fis'?12:sub.id==='red'?-10:0;return {id:sub.id,score:base+gap*.15-dayCount*27-allCount*5-(sub.id==='red'&&dayCount?45:0),i}}).sort((a,b)=>b.score-a.score||a.i-b.i);
      const sub=priority[0].id,list=TOPICS.filter(q=>q.subject===sub);
-     let eligible=list.filter(q=>q.prereq.every(id=>{const prev=T[id],stats=topicStats(s,id);return s.diagnostic[id]==='secure'||(s.lessons[id]&&(prev.subject==='red'||(stats.unique>=Math.min(2,QUESTIONS.filter(x=>x.topic===id).length)&&stats.accuracy>=70)))}));
+     let eligible=list.filter(q=>q.prereq.every(id=>{const prev=T[id],stats=topicStats(s,id);return s.diagnostic[id]==='secure'||(s.lessons[id]&&(prev.subject==='red'||(stats.unique>=Math.min(2,QUESTIONS.filter(x=>x.topic===id).length)&&stats.uniqueAccuracy>=70)))}));
      if(!eligible.length)eligible=[list[0]];
      t=[...eligible].sort((a,b)=>topicRank(s,a,plannedCount,used)-topicRank(s,b,plannedCount,used))[0];
      kind=!simulated.has(t.id)?'teoria':sub==='red'?'redação':'prática';
@@ -102,4 +103,47 @@ export function monthlyReport(s,month=today().slice(0,7)){
 export function aiPrompt(s,topic,question=null,extra=''){
  const t=T[topic],sub=SUBJECTS.find(x=>x.id===t?.subject),a=t?topicStats(s,t.id):null;
  return 'Atue como tutor de preparação EFOMM. Meu nível é iniciante; explique em português simples, do zero, em passos curtos, sem pular pré-requisitos. Matéria: '+(sub?.name||'geral')+'. Assunto: '+(t?.title||'planejamento')+'. Autodiagnóstico: '+(CONFIDENCE.find(x=>x.id===s.diagnostic[topic])?.label||'Ainda não avaliado')+'. Desempenho no assunto: '+(a?.attempts?a.correct+' acertos em '+a.attempts+' tentativas recentes':'sem dados suficientes')+'. '+(question?'Treino autoral: '+question.stem+' Alternativas: '+question.options.map((x,i)=>String.fromCharCode(65+i)+') '+x).join('; ')+'. ':'')+(extra?'Dúvida: '+extra+'. ':'')+'Comece com uma analogia e um exemplo resolvido. Depois proponha 3 exercícios graduais, sem revelar imediatamente as respostas. Corrija minhas tentativas, explique erros e termine com revisão. Não invente dados do edital.';
+}
+
+// XP is derived from saved learning evidence; no reset, no manually settable XP balance.
+// Time contributes up to 72 XP/day, avoiding an incentive for excessive study hours.
+export function experience(s){
+ const minutesByDay=new Map(),firstCorrect=new Set(),correctByDay=new Set(),studyDays=new Set(),reviewed=new Set(),wrongSeen=new Set();
+ for(const x of s.sessions){minutesByDay.set(x.date,(minutesByDay.get(x.date)||0)+x.minutes);studyDays.add(x.date)}
+ for(const a of s.attempts){studyDays.add(a.date);if(a.correct){firstCorrect.add(a.qid);correctByDay.add(a.date+'|'+a.qid);if(a.mode==='revisão'&&wrongSeen.has(a.qid))reviewed.add(a.qid)}else wrongSeen.add(a.qid)}
+ const time=[...minutesByDay.values()].reduce((v,m)=>v+Math.floor(Math.min(m,360)/5),0);
+ const theory=Object.keys(s.lessons).length*20;
+ const practice=firstCorrect.size*5+correctByDay.size;
+ const correction=reviewed.size*4;
+ const consistency=studyDays.size*10;
+ const xp=time+theory+practice+correction+consistency;
+ // Required cumulative points for level L = 100*(L-1) + 5*(L-1)*(L-2).
+ const threshold=l=>100*(l-1)+5*(l-1)*(l-2);
+ let lo=1,hi=2;while(threshold(hi)<=xp)hi*=2;
+ while(lo+1<hi){const m=Math.floor((lo+hi)/2);if(threshold(m)<=xp)lo=m;else hi=m}
+ const begin=threshold(lo),end=threshold(lo+1);
+ const milestones=[{at:1,name:'Aprendiz'},{at:5,name:'Explorador'},{at:10,name:'Navegador'},{at:20,name:'Estrategista'},{at:40,name:'Veterano'},{at:80,name:'Farol'}];
+ const rank=milestones.filter(m=>m.at<=lo).at(-1).name;
+ return {xp,level:lo,rank,current:xp-begin,next:end-begin,remaining:end-xp,time,theory,practice,correction,consistency,studyDays:studyDays.size,firstCorrect:firstCorrect.size};
+}
+export function dailyMissions(s,date=today()){
+ const sessions=s.sessions.filter(x=>x.date===date),attempts=s.attempts.filter(x=>x.date===date);
+ return [
+  {label:'Registre um bloco de estudo',value:sessions.length,target:1,action:'dashboard'},
+  {label:'Responda 5 questões distintas',value:new Set(attempts.map(a=>a.qid)).size,target:5,action:'practice'},
+  {label:'Corrija um erro com nova tentativa',value:new Set(attempts.filter(a=>a.mode==='revisão'&&a.correct).map(a=>a.qid)).size,target:1,action:'errors'}
+ ];
+}
+export function roadmap(s){
+ return ['base','intermediário','avançado'].map(level=>{
+  const topics=TOPICS.filter(t=>t.level===level),objective=topics.filter(t=>t.subject!=='red');
+  return {level,total:topics.length,studied:topics.filter(t=>s.lessons[t.id]).length,objective:objective.length,consolidated:objective.filter(t=>readiness(s,t)==='consolidado').length};
+ })
+}
+
+export function rateFlashcard(s,topic,remembered,date=today()){
+ if(!T[topic])throw Error('Cartão inválido.');
+ if(!s.flashcards)s.flashcards={};
+ const old=s.flashcards[topic],index=remembered?Math.min(old?old.index+1:0,INTERVALS.length-1):0;
+ s.flashcards[topic]={index,due:addDays(date,INTERVALS[index])};return s.flashcards[topic];
 }

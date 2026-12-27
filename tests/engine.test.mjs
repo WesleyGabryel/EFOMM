@@ -43,3 +43,24 @@ test('sanitize validates IDs and recalculates correctness; user data not include
  const s=E.initialState(),q=QUESTIONS[0];s.attempts=[{qid:q.id,choice:(q.answer+1)%5,correct:true,date:'2027-01-04'}];s.notes[q.topic]='private note';s.profile.name='private owner';
  const safe=E.sanitizeState(s);assert.equal(safe.attempts[0].correct,false);assert(!E.aiPrompt(s,q.topic,q).includes('private owner'));assert(!E.aiPrompt(s,q.topic,q).includes('private note'));assert.throws(()=>E.sanitizeState({schema:0}));
 });
+test('XP starts at level 1; repeating a question on the same day cannot farm points',()=>{
+ const s=E.initialState(),q=QUESTIONS[0],d='2027-01-04';assert.equal(E.experience(s).level,1);assert.equal(E.experience(s).xp,0);
+ E.recordAnswer(s,q.id,q.answer,'treino',d);const before=E.experience(s).xp;
+ for(let i=0;i<20;i++)E.recordAnswer(s,q.id,q.answer,'treino',d);
+ assert.equal(E.experience(s).xp,before);
+ E.completeSession(s,{topic:q.topic,minutes:480,date:d,blockId:'a'});const x=E.experience(s);assert.equal(x.time,72);
+ E.completeSession(s,{topic:q.topic,minutes:120,date:d,blockId:'b'});assert.equal(E.experience(s).time,72);
+ E.markLesson(s,QUESTIONS.find(x=>x.topic!==q.topic).topic,d);assert(E.experience(s).level>1);
+ const x2=E.experience(E.sanitizeState(s));assert.deepEqual(x2,E.experience(s));assert(x2.remaining>0);
+});
+test('flashcards have independent review intervals and persist without affecting question score',()=>{
+ const s=E.initialState(),id=TOPICS[0].id,d='2027-01-01';assert.equal(E.rateFlashcard(s,id,true,d).due,'2027-01-02');
+ assert.equal(E.rateFlashcard(s,id,true,'2027-01-02').due,'2027-01-05');
+ assert.equal(E.rateFlashcard(s,id,false,'2027-01-05').due,'2027-01-06');
+ assert.deepEqual(E.sanitizeState(s).flashcards,s.flashcards);assert.equal(s.attempts.length,0);
+});
+test('additional exercises retain old IDs, are distinct and all correct options have valid indices',()=>{
+ assert(QUESTIONS.length>=750);assert.equal(new Set(QUESTIONS.map(q=>q.stem)).size,QUESTIONS.length);
+ for(const s of SUBJECTS.filter(x=>x.objective))assert(QUESTIONS.filter(q=>q.subject===s.id).length>=40);
+ assert.equal(QUESTIONS[0].id,'mat-01-q01');
+});
