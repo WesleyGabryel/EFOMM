@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initialState,buildPlan,recordAnswer,markLesson} from '../public/engine.js';
+import {QUESTIONS} from '../public/questions.js';
+
+test('templates render dashboard and all navigation screens with persisted state',async()=>{
+ const state=initialState();state.settings.onboarded=true;state.plan=buildPlan(state);
+ markLesson(state,QUESTIONS[0].topic);
+ recordAnswer(state,QUESTIONS[0].id,(QUESTIONS[0].answer+1)%5);
+ const handlers={};
+ const root={innerHTML:'',addEventListener:(name,handler)=>handlers[name]=handler};
+ const toast={hidden:true,textContent:'',className:''};
+ const status={textContent:'',className:''};
+ const saved={document:globalThis.document,window:globalThis.window,fetch:globalThis.fetch,setInterval:globalThis.setInterval,setTimeout:globalThis.setTimeout};
+ try{
+  globalThis.document={getElementById:id=>({app:root,toast,'save-status':status}[id]||null)};
+  globalThis.window={addEventListener(){},scrollTo(){}};
+  globalThis.setInterval=()=>0;
+  globalThis.setTimeout=()=>0;
+  globalThis.fetch=async path=>({ok:true,json:async()=>path==='/api/status'?{authenticated:true,email:'test@example.test'}:{state,revision:0}});
+  await import('../public/app.js');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(root.innerHTML,/Salve, Wesley/);
+  const click=async (action,id,extra={})=>{toast.textContent='';await handlers.click({target:{closest:()=>({dataset:{action,id,...extra}})}});assert.equal(toast.className==='toast error'&&toast.textContent.length>0,false,toast.textContent)};
+  for(const [id,title] of [['plan','Meu plano de estudos'],['diagnostic','Raio-X do edital'],['lessons','Trilha de aulas'],['practice','Questões'],['exams','Simulados e provas'],['errors','Caderno de erros'],['reviews','Revisões'],['writing','Redação'],['progress','Desempenho'],['library','Biblioteca gratuita'],['settings','Configurações']]){
+   await click('nav',id);
+   assert.match(root.innerHTML,new RegExp(title,'i'),id);
+   assert.ok(root.innerHTML.includes('<main'),id);
+  }
+  await click('lesson',QUESTIONS[0].topic);assert.match(root.innerHTML,/Entenda a teoria/);
+  await click('topic-practice',QUESTIONS[0].topic);assert.match(root.innerHTML,/Sessão de questões/);
+  await click('choose',undefined,{index:'0'});assert.match(root.innerHTML,/Confirmar resposta/);
+ }finally{Object.assign(globalThis,saved)}
+});
