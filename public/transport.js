@@ -4,7 +4,7 @@ import {initialState} from './engine.js';
 const pagesMode=typeof location!=='undefined' && location.hostname.endsWith('.github.io');
 const key='efomm-pages-study-v1';
 const config={
- apiKey:'AIzaSyBAH2SYIbMwCdiXAf-orWtJw3baD1rk6AE',
+ apiKey:'AIzaSyBAH2SYIbMvCdixAf-orWtJw3baD1rk6AE',
  authDomain:'efomm-a0510.firebaseapp.com',
  projectId:'efomm-a0510',
  storageBucket:'efomm-a0510.firebasestorage.app',
