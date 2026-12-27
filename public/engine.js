@@ -1,5 +1,6 @@
 import {TOPICS,SUBJECTS,CONFIDENCE} from './curriculum.js';
 import {QUESTIONS} from './questions.js';
+import {getExamItem} from './past-exams.js';
 import {blankAssessment,sanitizeAssessment} from './assessment.js';
 export const PERIODS=[{id:'morning',label:'Manhã'},{id:'afternoon',label:'Tarde'},{id:'night',label:'Noite'}];
 export const GROUPS=[{id:'weekdays',label:'Segunda a sexta'},{id:'saturday',label:'Sábado'},{id:'sunday',label:'Domingo'}];
@@ -18,7 +19,7 @@ const str=(x,max=4000)=>typeof x==='string'?x.slice(0,max):'';
 const int=(x,min,max)=>Number.isInteger(x)?Math.min(max,Math.max(min,x)):min;
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const arr=(x,max)=>{if(!Array.isArray(x))return [];if(x.length>max)throw Error('Limite de registros atingido. Exporte uma cópia do progresso antes de continuar.');return x};
-export function initialState(){return {schema:1,profile:{name:'Wesley',campus:'A definir',target:'Próximo processo seletivo',examDate:'',start:today()},routine:{weekdays:{morning:180,afternoon:0,night:60},saturday:{morning:120,afternoon:60,night:0},sunday:{morning:120,afternoon:60,night:0}},diagnostic:{},learning:{startingLevel:'zero',pace:'slow',explanation:'steps',retention:'practice',focusMinutes:25,mathConfidence:'none',writingConfidence:'none',obstacles:[]},lessons:{},reviews:{},flashcards:{},attempts:[],errors:{},sessions:[],plan:null,notes:{},writings:[],mocks:[],officials:[],settings:{onboarded:false,profileReady:false},baseline:blankAssessment(),created:today()}}
+export function initialState(){return {schema:1,profile:{name:'Wesley',campus:'A definir',target:'Próximo processo seletivo',examDate:'',start:today()},routine:{weekdays:{morning:180,afternoon:0,night:60},saturday:{morning:120,afternoon:60,night:0},sunday:{morning:120,afternoon:60,night:0}},diagnostic:{},learning:{startingLevel:'zero',pace:'slow',explanation:'steps',retention:'practice',focusMinutes:25,mathConfidence:'none',writingConfidence:'none',obstacles:[]},lessons:{},reviews:{},flashcards:{},attempts:[],errors:{},sessions:[],plan:null,notes:{},writings:[],mocks:[],officials:[],officialAttempts:{},settings:{onboarded:false,profileReady:false},baseline:blankAssessment(),created:today()}}
 export function sanitizeState(input){
  if(!obj(input)||input.schema!==1)throw Error('Formato do progresso inválido.');
  const s=initialState();
@@ -44,6 +45,7 @@ export function sanitizeState(input){
  for(const w of arr(input.writings,1000)){if(!validDay(w?.date))continue;s.writings.push({id:str(w.id,120),date:w.date,prompt:str(w.prompt,300),text:str(w.text,14000),checks:Array.isArray(w.checks)?w.checks.map(Boolean).slice(0,6):[],note:str(w.note,4000)})}
  for(const m of arr(input.mocks,2000)){if(!validDay(m?.date))continue;const scores={};for(const sub of SUBJECTS.filter(x=>x.objective)){const total=int(m.scores?.[sub.id]?.total,0,100);scores[sub.id]={right:int(m.scores?.[sub.id]?.right,0,total),total}}s.mocks.push({id:str(m.id,120),date:m.date,scores,minutes:int(m.minutes,0,600)})}
  for(const o of arr(input.officials,2000)){if(!validDay(o?.date))continue;const scores={};for(const sub of SUBJECTS.filter(x=>x.objective)){const n=o.scores?.[sub.id];scores[sub.id]=Number.isInteger(n)?int(n,0,20):null}s.officials.push({id:str(o.id,120),date:o.date,year:str(o.year,30),scores,note:str(o.note,2000)})}
+ if(obj(input.officialAttempts))for(const [id,a] of Object.entries(input.officialAttempts)){if(getExamItem(id)&&validDay(a?.date)&&['A','B','C','D','E','?'].includes(a.choice))s.officialAttempts[id]={choice:a.choice,date:a.date}}
  s.settings.onboarded=!!input.settings?.onboarded;s.settings.profileReady=!!input.settings?.profileReady||s.settings.onboarded;s.baseline=sanitizeAssessment(input.baseline);s.created=validDay(input.created)?input.created:today();return s;
 }
 export const weeklyMinutes=routine=>GROUPS.reduce((sum,g)=>sum+(g.id==='weekdays'?5:1)*PERIODS.reduce((a,p)=>a+int(routine?.[g.id]?.[p.id],0,480),0),0);

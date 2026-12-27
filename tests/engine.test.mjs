@@ -21,8 +21,8 @@ test('weekly routine totals exactly, no blocks in unavailable turns, plan fits e
 });
 test('starting at zero only assigns unlocked foundational first subjects; real progress unlocks later topics',()=>{
  const s=E.initialState();const p=E.buildPlan(s,'2027-01-04');assert(p.blocks.every(b=>E.getTopic(b.topic).order===1));
- const t=TOPICS.find(t=>t.id==='mat-01');E.markLesson(s,t.id,'2027-01-04');for(const q of QUESTIONS.filter(q=>q.topic===t.id).slice(0,3))E.recordAnswer(s,q.id,q.answer,'treino','2027-01-04');
- assert.equal(E.readiness(s,t),'consolidado');const p2=E.buildPlan(s,'2027-01-05');assert(p2.blocks.some(b=>b.topic==='mat-02'));assert(p2.blocks.some(b=>b.kind==='revisão'));
+ const t=TOPICS.find(t=>t.id==='mat-z01');E.markLesson(s,t.id,'2027-01-04');for(const q of QUESTIONS.filter(q=>q.topic===t.id).slice(0,3))E.recordAnswer(s,q.id,q.answer,'treino','2027-01-04');
+ assert.equal(E.readiness(s,t),'consolidado');const p2=E.buildPlan(s,'2027-01-05');assert(p2.blocks.some(b=>b.topic==='mat-z02'));assert(p2.blocks.some(b=>b.kind==='revisão'));
 });
 test('errors only resolved by correct review, review intervals and reports',()=>{
  const s=E.initialState(),q=QUESTIONS[0],date='2027-01-04';E.markLesson(s,q.topic,date);assert.equal(s.reviews[q.topic].due,'2027-01-05');
@@ -66,3 +66,4 @@ test('additional exercises retain old IDs, are distinct and all correct options 
 });
 
 test('zero absoluto vem antes do conteúdo do edital e treina todas as tabuadas',()=>{const s=E.initialState();const first=E.buildPlan(s).blocks;assert(first.every(b=>E.getTopic(b.topic).level==='zero'));assert.equal(QUESTIONS.filter(q=>q.topic==='mat-z04').length,121);assert.equal(QUESTIONS.filter(q=>q.topic==='mat-z05').length,100);assert(TOPICS.find(t=>t.id==='mat-01').prereq.includes('mat-z08'));});
+
