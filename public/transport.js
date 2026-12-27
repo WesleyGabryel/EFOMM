@@ -2,7 +2,7 @@ import {initialState} from './engine.js';
 
 // GitHub Pages não executa Node.js. Modo local independente, sem login ou nuvem.
 // O progresso é armazenado exclusivamente neste navegador; não é o banco antigo.
-const pagesMode=location.hostname.endsWith('.github.io');
+const pagesMode=typeof location!=='undefined' && location.hostname.endsWith('.github.io');
 const key='efomm-pages-study-v1';
 let revision=0;
 function localApi(path,method='GET',data){
