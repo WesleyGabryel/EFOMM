@@ -31,6 +31,8 @@ jobs:
           cp "$RUNNER_TEMP/efomm-pages/index.html" "$RUNNER_TEMP/efomm-pages/404.html"
       - name: Configurar Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Enviar site
         uses: actions/upload-pages-artifact@v3
         with:
