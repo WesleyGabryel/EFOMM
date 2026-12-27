@@ -135,3 +135,22 @@ input,select,textarea{background:#f8fbfe;border-color:#dce7f1;color:#1b3449}.pil
 .ocean-brand{display:flex!important;visibility:visible!important;color:#153b58}
 .ship-scene{max-width:750px;min-height:0;margin:0 auto}
 @media(max-width:850px){.ocean-login{grid-template-columns:1fr!important}.ocean-panel{grid-column:1;grid-row:1;min-height:0;padding:32px 20px}.ocean-hero{grid-column:1;grid-row:2;min-height:0;padding:30px 22px}.ocean-copy h1{font-size:clamp(36px,8vw,56px)}.ship-scene{max-width:540px}}
+
+/* Login layout hard reset — prevent inherited grid placement and overflowing panels */
+body:has(.ocean-login){margin:0;overflow-x:hidden}
+body:has(.ocean-login) #app{width:100%;max-width:none;margin:0;padding:0}
+.ocean-login{box-sizing:border-box!important;display:flex!important;flex-direction:row!important;align-items:stretch!important;justify-content:stretch!important;width:100%!important;max-width:100%!important;min-height:100dvh!important;overflow:hidden!important;gap:0!important}
+.ocean-login *{box-sizing:border-box}
+.ocean-login>.ocean-panel{order:1!important;flex:0 0 42%!important;width:42%!important;min-width:0!important;max-width:42%!important;min-height:100dvh!important;grid-column:auto!important;grid-row:auto!important;padding:clamp(20px,3vw,52px)!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.ocean-login>.ocean-hero{order:2!important;flex:1 1 58%!important;width:58%!important;min-width:0!important;max-width:58%!important;min-height:100dvh!important;grid-column:auto!important;grid-row:auto!important;padding:clamp(28px,4vw,64px)!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:24px!important}
+.ocean-login .ocean-panel-inner{width:100%!important;max-width:450px!important;margin:auto!important}
+.ocean-login .ocean-copy{width:100%!important;max-width:100%!important;min-width:0!important;overflow-wrap:break-word!important}
+.ocean-login .ocean-copy h1{max-width:100%!important;font-size:clamp(34px,4vw,68px)!important;overflow-wrap:normal!important;word-break:normal!important}
+.ocean-login .ocean-brand{flex-shrink:0}
+.ocean-login .ship-scene{width:100%!important;max-width:100%!important;flex-shrink:1!important}
+.ocean-login .ocean-panel-inner,.ocean-login .ocean-copy,.ocean-login .ship-scene{animation:loginReveal .7s both}
+.ocean-login .ocean-copy{animation-delay:.1s}
+.ocean-login .ship-scene{animation-delay:.22s}
+@keyframes loginReveal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:850px){.ocean-login{flex-direction:column!important;overflow:visible!important}.ocean-login>.ocean-panel{order:1!important;flex:auto!important;width:100%!important;max-width:100%!important;min-height:0!important;padding:28px 18px!important}.ocean-login>.ocean-hero{order:2!important;flex:auto!important;width:100%!important;max-width:100%!important;min-height:0!important;padding:28px 22px!important}.ocean-login .ocean-copy h1{font-size:clamp(34px,8vw,56px)!important}}
+@media(prefers-reduced-motion:reduce){.ocean-login .ocean-panel-inner,.ocean-login .ocean-copy,.ocean-login .ship-scene{animation:none!important}}
