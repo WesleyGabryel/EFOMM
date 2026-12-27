@@ -17,12 +17,14 @@ const str=(x,max=4000)=>typeof x==='string'?x.slice(0,max):'';
 const int=(x,min,max)=>Number.isInteger(x)?Math.min(max,Math.max(min,x)):min;
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const arr=(x,max)=>{if(!Array.isArray(x))return [];if(x.length>max)throw Error('Limite de registros atingido. Exporte uma cópia do progresso antes de continuar.');return x};
-export function initialState(){return {schema:1,profile:{name:'Wesley',campus:'A definir',target:'Próximo processo seletivo',examDate:'',start:today()},routine:{weekdays:{morning:180,afternoon:0,night:60},saturday:{morning:120,afternoon:60,night:0},sunday:{morning:120,afternoon:60,night:0}},diagnostic:{},lessons:{},reviews:{},flashcards:{},attempts:[],errors:{},sessions:[],plan:null,notes:{},writings:[],mocks:[],officials:[],settings:{onboarded:false},created:today()}}
+export function initialState(){return {schema:1,profile:{name:'Wesley',campus:'A definir',target:'Próximo processo seletivo',examDate:'',start:today()},routine:{weekdays:{morning:180,afternoon:0,night:60},saturday:{morning:120,afternoon:60,night:0},sunday:{morning:120,afternoon:60,night:0}},diagnostic:{},learning:{startingLevel:'zero',pace:'slow',explanation:'steps',retention:'practice',focusMinutes:25,mathConfidence:'none',writingConfidence:'none',obstacles:[]},lessons:{},reviews:{},flashcards:{},attempts:[],errors:{},sessions:[],plan:null,notes:{},writings:[],mocks:[],officials:[],settings:{onboarded:false},created:today()}}
 export function sanitizeState(input){
  if(!obj(input)||input.schema!==1)throw Error('Formato do progresso inválido.');
  const s=initialState();
  if(obj(input.profile)){s.profile.name=str(input.profile.name,60)||'Wesley';s.profile.campus=str(input.profile.campus,60);s.profile.target=str(input.profile.target,100);s.profile.examDate=validDay(input.profile.examDate)?input.profile.examDate:'';s.profile.start=validDay(input.profile.start)?input.profile.start:s.profile.start}
  for(const g of GROUPS)for(const p of PERIODS)s.routine[g.id][p.id]=int(input.routine?.[g.id]?.[p.id],0,480);
+ if(obj(input.learning)){const l=input.learning;s.learning.startingLevel=['zero','basic','intermediate','advanced'].includes(l.startingLevel)?l.startingLevel:'zero';s.learning.pace=['slow','normal','fast'].includes(l.pace)?l.pace:'slow';s.learning.explanation=['steps','examples','video','reading'].includes(l.explanation)?l.explanation:'steps';s.learning.retention=['practice','flashcards','notes','teach'].includes(l.retention)?l.retention:'practice';s.learning.focusMinutes=int(l.focusMinutes,10,90);s.learning.mathConfidence=['none','low','medium','high'].includes(l.mathConfidence)?l.mathConfidence:'none';s.learning.writingConfidence=['none','low','medium','high'].includes(l.writingConfidence)?l.writingConfidence:'none';s.learning.obstacles=Array.isArray(l.obstacles)?l.obstacles.filter(x=>['time','attention','memory','anxiety','reading','calculations'].includes(x)).slice(0,6):[];}
+
  for(const t of TOPICS){
   const c=input.diagnostic?.[t.id];if(CONFIDENCE.some(x=>x.id===c))s.diagnostic[t.id]=c;
   const l=input.lessons?.[t.id];if(obj(l)&&validDay(l.date))s.lessons[t.id]={date:l.date};
