@@ -28,7 +28,7 @@ async function initFirebase(){
 const docRef=()=>firebase.firestore.doc(db,'users',user.uid);
 async function cloudRead(){const snap=await firebase.firestore.getDoc(docRef());return snap.exists()?snap.data().state:null}
 async function cloudWrite(state){await firebase.firestore.setDoc(docRef(),{state,updatedAt:firebase.firestore.serverTimestamp()})}
-async function enableCloud(){
+export async function enableCloud(){
  if(syncing)return;syncing=true;
  try{
   await initFirebase();
@@ -54,11 +54,8 @@ function installLogin(){
 }
 async function localApi(path,method='GET',data){
  if(path==='status'){
-  installLogin();
   try{await initFirebase();if(user){const remote=await cloudRead(),local=localRead();if(remote&&hasProgress(remote)&&!hasProgress(local)){localWrite(remote);cloudReady=true}else if(remote&&JSON.stringify(remote)===JSON.stringify(local)){cloudReady=true}else if(!remote&&!hasProgress(local)){cloudReady=true}}}catch{}
-  const b=document.getElementById('efomm-google-login');
-  if(b)b.textContent=cloudReady?'☁ Google conectado · sincronizando':user?'☁ Resolver sincronização Google':'☁ Conectar Google e salvar progresso';
-  return {authenticated:true,setup:false,preview:!cloudReady,cloud:cloudReady};
+  return {authenticated:!!user&&cloudReady,setup:false,preview:false,cloud:cloudReady,googleUser:!!user};
  }
  if(path==='state'&&method==='GET')return {state:localRead(),revision};
  if(path==='state'&&method==='PUT'){
