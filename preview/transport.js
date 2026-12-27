@@ -1,8 +1,8 @@
 // Used ONLY for the owner-private hosted preview. It never accesses the Linux API.
 import {initialState,sanitizeState,buildPlan} from './engine.js';
-const key='efomm-preview-v1';
+const key='evon-efomm-preview-v2';
 function fresh(){
- const state=initialState();state.settings.onboarded=true;state.plan=buildPlan(state);
+ const state=initialState();state.settings.onboarded=false;state.plan=null;
  return {state,revision:0};
 }
 function read(){
