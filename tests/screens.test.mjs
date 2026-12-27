@@ -22,12 +22,12 @@ test('templates render dashboard and all navigation screens with persisted state
   await new Promise(resolve=>setImmediate(resolve));
   assert.match(root.innerHTML,/Salve, Wesley/);
   const click=async (action,id,extra={})=>{toast.textContent='';await handlers.click({target:{closest:()=>({dataset:{action,id,...extra}})}});assert.equal(toast.className==='toast error'&&toast.textContent.length>0,false,toast.textContent)};
-  for(const [id,title] of [['journey','Evolução e níveis'],['flashcards','Flashcards'],['plan','Meu plano de estudos'],['diagnostic','Raio-X do edital'],['lessons','Trilha de aulas'],['tutor','Tutor ChatGPT'],['practice','Questões'],['exams','Simulados e provas'],['archive','Provas anteriores da EFOMM'],['errors','Caderno de erros'],['reviews','Revisões'],['writing','Redação'],['progress','Desempenho'],['library','Biblioteca gratuita'],['settings','Configurações']]){
+  for(const [id,title] of [['journey','Evolução e níveis'],['flashcards','Flashcards'],['plan','Meu plano de estudos'],['diagnostic','Raio-X do edital'],['lessons','Trilha de aulas'],['tutor','Tutor ChatGPT'],['practice','Questões'],['exams','Simulados e provas'],['archive','Provas anteriores da EFOMM'],['research','Acervo pesquisado'],['errors','Caderno de erros'],['reviews','Revisões'],['writing','Redação'],['progress','Desempenho'],['library','Biblioteca gratuita'],['settings','Configurações']]){
    await click('nav',id);
    assert.match(root.innerHTML,new RegExp(title,'i'),id);
    assert.ok(root.innerHTML.includes('<main'),id);
   }
-  await click('nav','flashcards');await click('flash-reveal');assert.match(root.innerHTML,/Lembrei/);
+  await click('nav','practice');assert.match(root.innerHTML,/320\.810/);assert.match(root.innerHTML,/Variações geradas/);await click('nav','writing');assert.match(root.innerHTML,/Curso do zero à redação completa/);assert.match(root.innerHTML,/Título e tipologia textual/);await click('lesson','por-03');assert.match(root.innerHTML,/Português passo a passo/);await click('nav','flashcards');await click('flash-reveal');assert.match(root.innerHTML,/Lembrei/);
   await click('lesson',QUESTIONS[0].topic);assert.match(root.innerHTML,/Entenda a teoria/);
   await click('topic-practice',QUESTIONS[0].topic);assert.match(root.innerHTML,/Sessão de questões/);assert.match(root.innerHTML,/Quero uma pista/);assert.match(root.innerHTML,/Me ensine passo a passo/);
   await click('choose',undefined,{index:'0'});assert.match(root.innerHTML,/Confirmar resposta/);
