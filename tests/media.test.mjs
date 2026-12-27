@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VIDEO_LIBRARY,VIDEO_SUBJECTS,searchTopics,searchPhrase,videoLinks,videosFor} from '../public/media.js';
+import {VIDEO_LIBRARY,VIDEO_SUBJECTS,searchTopics,searchPhrase,videoLinks,videosFor,dailyText} from '../public/media.js';
 import {TOPICS} from '../public/curriculum.js';
 test('video search includes every lesson topic, all levels, motivation and valid platform links',()=>{
  assert.equal(VIDEO_SUBJECTS.length,6);
@@ -16,3 +16,5 @@ test('video search includes every lesson topic, all levels, motivation and valid
  assert.equal(new Set(VIDEO_LIBRARY.map(v=>v.url)).size,VIDEO_LIBRARY.length);
  for(const sub of VIDEO_SUBJECTS)assert(videosFor(sub.id,'all').length>0);
 });
+
+test('normalize legacy escaped line breaks in daily explanations',()=>assert.equal(dailyText('1. Somar\\n2. Conferir'),'1. Somar\n2. Conferir'));

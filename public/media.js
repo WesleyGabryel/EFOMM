@@ -29,3 +29,5 @@ export function searchPhrase({subject='mat',level='all',topic='all',kind='lesson
 }
 export function videoLinks(query){const q=encodeURIComponent(query);return {tiktok:'https://www.tiktok.com/search/video?q='+q,youtube:'https://www.youtube.com/results?search_query='+q,google:'https://www.google.com/search?q='+q+'&tbm=vid'}}
 export function videosFor(subject,level){return VIDEO_LIBRARY.filter(v=>v.subject===subject&&(level==='all'||v.level===level))}
+
+export const dailyText=value=>String(value??"").replaceAll("\\n","\n");
