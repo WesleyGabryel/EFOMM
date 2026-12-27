@@ -81,3 +81,15 @@ body{background:var(--bg);color:var(--text)}.topbar{background:#fffffff5;backdro
 @media(max-width:760px){.character-card{flex-wrap:nowrap;align-items:center;gap:12px}.current-character{width:100px}.character-card .btn{width:auto}.character-path{grid-template-columns:repeat(2,minmax(0,1fr))}.character-stage-info{padding:9px}.character-card .level-main{min-width:0}.character-card .between{flex-wrap:wrap}.character-reflection{font-size:.83rem}}
 @media(max-width:440px){.character-card{flex-wrap:wrap}.current-character{width:94px}.character-card .level-main{flex:1}.character-card>.btn{width:100%}}
 @media(prefers-reduced-motion:no-preference){.current-character{animation:character-appear .45s ease-out}@keyframes character-appear{from{opacity:.65;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}}
+
+/* Video discovery and independent daily additions. */
+.media-feature{background:linear-gradient(135deg,#fff 30%,#f9f4e7);border-color:#deca91}
+.media-feature .eyebrow{color:#806427}
+.media-feature .btn{margin-top:8px}
+.video-search{border-top:3px solid #b8974d}
+.video-item{min-height:130px;display:flex;flex-direction:column;justify-content:space-between}
+.video-item .row{align-items:flex-start}
+.video-symbol{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:13px;background:#171717;color:#f0d58d;font-size:18px}
+.video-item h3{margin:4px 0}
+.daily-entry{border-left:3px solid #b8974d}
+.daily-text{white-space:pre-wrap;line-height:1.65;overflow-wrap:anywhere}

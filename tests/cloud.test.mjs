@@ -13,6 +13,7 @@ import {STAGES,stageFor,examReflection} from '../public/journey.js';
 function dbFixture(){
  const db=new DatabaseSync(':memory:');
  db.exec(readFileSync(new URL('../cloud/0000_progress.sql',import.meta.url),'utf8'));
+ db.exec(readFileSync(new URL('../cloud/0001_daily.sql',import.meta.url),'utf8'));
  const bind=(sql,args)=>({sql,args,all:async()=>({results:db.prepare(sql).all(...args)}),first:async()=>db.prepare(sql).get(...args)});
  return {db,env:{DB:{prepare:sql=>({bind:(...args)=>bind(sql,args)}),batch:async statements=>{db.exec('BEGIN');try{for(const s of statements)db.prepare(s.sql).run(...s.args);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}},ASSETS:{fetch:()=>new Response('static')}}};
 }
@@ -69,4 +70,17 @@ test('session, writing draft, character stage and proof XP survive sanitize',()=
  E.saveMock(s,[{qid:q.id,choice:q.answer}],5);
  const saved=E.sanitizeState(s);
  assert.equal(saved.workspace.writing.text,'Rascunho');assert.equal(saved.workspace.session.qids[0],q.id);assert.equal(E.experience(saved).examXP,15);assert.equal(STAGES.length,6);assert.equal(stageFor(1),0);assert.equal(stageFor(80),5);assert.notEqual(examReflection(1,20),examReflection(19,20));
+});
+
+test('daily feed preserves progress and accepts idempotent owner-private service updates',async()=>{
+ const {db,env}=dbFixture();
+ try{
+  const entry={day:'2026-12-27',subject:'mat',level:'zero',title:'Grupos iguais',lesson:'Conte os grupos.',question:'Quanto é 3 vezes 4?',solution:'4+4+4=12.'};
+  const write=await call(env,'/api/daily-lesson',{method:'POST',owner:null,body:entry});assert.equal(write.status,200);assert.equal((await write.json()).item.title,entry.title);
+  assert.equal((await call(env,'/api/daily-lesson',{method:'POST',owner:null,body:{...entry,title:'Outra'}})).status,200);
+  const feed=await (await call(env,'/api/daily-lesson',{owner:null})).json();assert.equal(feed.items.length,1);assert.deepEqual(feed.items[0],entry);
+  assert.equal((await call(env,'/api/daily-lesson',{method:'POST',origin:'https://evil.example',body:entry})).status,403);
+  assert.equal((await call(env,'/api/daily-lesson',{method:'POST',owner:null,body:{...entry,day:'not-date'}})).status,400);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM progress_heads').get().n,0);
+ }finally{db.close()}
 });

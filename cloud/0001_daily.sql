@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS daily_lessons (
+  day TEXT PRIMARY KEY NOT NULL,
+  payload TEXT NOT NULL
+);

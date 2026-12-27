@@ -37,12 +37,42 @@ async function put(db,owner,body){
  if(after?.write_id!==writeId)return error('Seu progresso foi atualizado em outro dispositivo. Nenhum dado remoto foi substituído.',409);
  return json({ok:true,revision:after.revision,writeId,updatedAt:after.updated_at});
 }
+async function dailyLessons(request,db,url){
+ if(request.method==='GET'){
+  const result=await db.prepare('SELECT payload FROM daily_lessons ORDER BY day DESC LIMIT 90').bind().all();
+  return json({items:(result.results||[]).map(r=>JSON.parse(r.payload))});
+ }
+ if(request.method!=='POST')return error('Método não permitido.',405);
+ if(request.headers.has('Origin')&&request.headers.get('Origin')!==url.origin)return error('Origem não autorizada.',403);
+ if(!request.headers.get('content-type')?.startsWith('application/json'))return error('Tipo inválido.',415);
+ const text=await request.text();if(text.length>16000)return error('Conteúdo muito longo.',413);
+ let body;try{body=JSON.parse(text)}catch{return error('JSON inválido.',400)}
+ if(!object(body)||!/^\d{4}-\d{2}-\d{2}$/.test(body.day)||!['mat','fis','por','eng','red','mot'].includes(body.subject)||!['zero','base','intermediário','avançado'].includes(body.level))return error('Data, matéria ou nível inválido.',400);
+ const entry={day:body.day,subject:body.subject,level:body.level};
+ for(const [key,max] of [['title',160],['lesson',3000],['question',1000],['solution',4000]]){
+  if(typeof body[key]!=='string'||!body[key].trim()||body[key].length>max)return error('Campo inválido: '+key,400);
+  entry[key]=body[key].trim();
+ }
+ if(body.source){
+  try{const src=new URL(body.source);if(src.protocol!=='https:'||src.username||src.password||String(body.source).length>1200)throw Error();entry.source=src.href}catch{return error('Fonte inválida.',400)}
+ }
+ await db.batch([db.prepare('INSERT OR IGNORE INTO daily_lessons(day,payload) VALUES (?,?)').bind(entry.day,JSON.stringify(entry))]);
+ const row=await db.prepare('SELECT payload FROM daily_lessons WHERE day=?').bind(entry.day).first();
+ return json({ok:true,item:JSON.parse(row.payload)});
+}
+
 export default {
  async fetch(request,env){
   const url=new URL(request.url);
   if(!url.pathname.startsWith('/api/')){
    if(env.ASSETS)return env.ASSETS.fetch(request);
    return new Response('Arquivo não encontrado.',{status:404});
+  }
+  // This educational feed contains no user-owned or sensitive records. The confirmed owner-private
+  // Sites access boundary allows unattended service access; do not enable on a public Site.
+  if(url.pathname==='/api/daily-lesson'){
+   if(!env.DB)return error('Banco de dados indisponível.',503);
+   try{return await dailyLessons(request,env.DB,url)}catch{return error('Não foi possível acessar as novidades.',503)}
   }
   const owner=request.headers.get('oai-authenticated-user-id');
   if(!owner)return error('Entre pela sua conta do ChatGPT.',401);
