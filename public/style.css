@@ -154,3 +154,23 @@ body:has(.ocean-login) #app{width:100%;max-width:none;margin:0;padding:0}
 @keyframes loginReveal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:850px){.ocean-login{flex-direction:column!important;overflow:visible!important}.ocean-login>.ocean-panel{order:1!important;flex:auto!important;width:100%!important;max-width:100%!important;min-height:0!important;padding:28px 18px!important}.ocean-login>.ocean-hero{order:2!important;flex:auto!important;width:100%!important;max-width:100%!important;min-height:0!important;padding:28px 22px!important}.ocean-login .ocean-copy h1{font-size:clamp(34px,8vw,56px)!important}}
 @media(prefers-reduced-motion:reduce){.ocean-login .ocean-panel-inner,.ocean-login .ocean-copy,.ocean-login .ship-scene{animation:none!important}}
+
+/* Caderno de cálculo em linha, independente do banco de questões. */
+efomm-notebook{display:block;margin:20px 0}
+.notebook{padding:clamp(12px,2vw,20px);border:1px solid #d8e4ef;border-radius:16px;background:#f7faff;color:#20374c}
+.notebook-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.notebook-heading h3,.notebook-correction h3{font-size:1rem;margin:0 0 5px}
+.notebook-status{font-size:12px;color:#285b5f;overflow-wrap:anywhere}
+.notebook-tools,.notebook-pages,.notebook-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.notebook-tools .btn,.notebook-actions .btn,.notebook-pages .btn{min-height:36px}
+.nb-inline{display:flex;align-items:center;gap:6px;font-size:12px}
+.nb-inline input[type=color]{width:40px;height:34px;padding:3px;border:1px solid #d4dfeb}
+.nb-inline select{width:auto;max-width:110px;padding:7px}
+.notebook-paper{padding:12px 15px;background:#e3edf6;border:1px solid #d7e1eb;border-radius:10px;overflow:auto}
+.notebook-paper canvas{display:block;width:100%;max-width:660px;height:auto;margin:auto;aspect-ratio:3/4;background:#fff;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 2px 8px #15375413;border:1px solid #cddbe6;border-radius:4px;cursor:crosshair}
+.notebook-expanded .notebook-paper canvas{max-width:none}
+.notebook [hidden]{display:none!important}
+.notebook-correction{padding:16px 0 0;border-top:1px solid #d8e4ef;margin-top:16px}
+.notebook-correction textarea,.notebook-dialog textarea{width:100%;resize:vertical}
+.notebook-dialog{width:min(94vw,900px);max-height:94dvh;overflow:auto;border:1px solid #d4dfeb;border-radius:16px;padding:20px}
+@media(max-width:600px){.notebook{padding:10px;margin:12px 0}.notebook-paper{padding:8px 12px}.notebook-tools{gap:6px}.notebook-tools .btn{font-size:12px}.notebook-heading{gap:7px}}
