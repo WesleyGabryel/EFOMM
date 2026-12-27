@@ -1,4 +1,4 @@
-name: Publicar prévia EFOMM no GitHub Pages
+name: Publicar acesso EFOMM no GitHub Pages
 on:
   push:
     branches: [main]
@@ -25,10 +25,12 @@ jobs:
           node-version: '24'
       - name: Validar código
         run: npm run check && npm test
-      - name: Gerar prévia estática isolada
+      - name: Preparar somente o acesso ao aplicativo privado
         run: |
-          node scripts/prepare-preview.mjs "$RUNNER_TEMP/efomm-pages"
-          cp "$RUNNER_TEMP/efomm-pages/index.html" "$RUNNER_TEMP/efomm-pages/404.html"
+          mkdir -p "$RUNNER_TEMP/efomm-pages"
+          cp index.html "$RUNNER_TEMP/efomm-pages/index.html"
+          cp index.html "$RUNNER_TEMP/efomm-pages/404.html"
+          touch "$RUNNER_TEMP/efomm-pages/.nojekyll"
       - name: Configurar Pages
         uses: actions/configure-pages@v5
         with:
