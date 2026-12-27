@@ -1,3 +1,4 @@
+import {zeroQuestions} from './foundations.js';
 import {TOPICS} from './curriculum.js';
 const bank=[];
 function seed(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -247,6 +248,7 @@ const extraLanguage=[
 ];
 for(const item of extraLanguage)q(...item);
 
+zeroQuestions(add);
 export const QUESTIONS=Object.freeze(bank);
 export function pickQuestions({subject='all',topic='all',level='all',count=10,seedValue=Date.now(),exclude=[]}={}){
  const ex=new Set(exclude);
@@ -256,3 +258,4 @@ export function pickQuestions({subject='all',topic='all',level='all',count=10,se
 export function mockQuestions(countPerSubject=20,seedValue=Date.now()){
  return ['por','eng','mat','fis'].flatMap(s=>pickQuestions({subject:s,count:countPerSubject,seedValue:String(seedValue)+s}));
 }
+

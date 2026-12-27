@@ -1,3 +1,4 @@
+import {ZERO_TOPICS} from './foundations.js';
 export const OFFICIAL={
  edition:'PS EFOMM/2027',verified:'27/12/2026',
  edital:'https://www.marinha.mil.br/ciaga/node/2516',
@@ -50,7 +51,7 @@ export const SUBJECTS=[
  {id:'red',name:'Redação',short:'RED',color:'rose',icon:'✎',objective:false}
 ];
 const make=(s,items)=>items.map((a,i)=>({id:s+'-'+String(i+1).padStart(2,'0'),subject:s,order:i+1,title:a[0],level:a[1],minutes:a[2],summary:a[3],example:a[4],practice:a[5],resources:a[6],prereq:i===0?[]:[s+'-'+String(i).padStart(2,'0')]}));
-export const TOPICS=[
+const CORE_TOPICS=[
  ...make('mat',[
  ['Aritmética e ordem das operações','base',60,'Some e subtraia da esquerda para a direita após resolver parênteses, potências, produtos e divisões. Números negativos representam sentidos opostos; a reta numérica ajuda a visualizar.','8 − 2 × 3 = 8 − 6 = 2. Em (8 − 2) × 3, o resultado é 18.','Calcule expressões à mão, depois explique qual operação veio primeiro.',['ferrettoAdd','ferrettoOps','math','ferretto']],
  ['Frações, decimais e porcentagem','base',75,'Uma fração representa uma razão. Para somar, encontre denominador comum; para multiplicar, multiplique numeradores e denominadores. Porcentagem significa por cem.','3/4 + 1/8 = 6/8 + 1/8 = 7/8. 15% de 200 é 30.','Converta entre fração, decimal e porcentagem sem calculadora.',['ferrettoFrac1','ferrettoFrac2','math','ferretto']],
@@ -129,7 +130,8 @@ export const TOPICS=[
  ['Redação no tempo de prova','avançado',95,'Faça leitura do tema, rascunho estruturado e revisão dentro do tempo. Consulte critérios de correção no edital do seu ciclo. Não use uma nota estimada como nota oficial.','Reserve alguns minutos para planejar e revisar; respeite a folha e as regras da prova.','Produza uma redação completa, use checklist e peça feedback com o prompt.',['oficial','plantel']]
  ])
 ];
-export const LEVELS={base:'Fundamentos',intermediário:'Intermediário',avançado:'Avançado'};
+export const TOPICS=SUBJECTS.flatMap(sub=>{const zero=ZERO_TOPICS.filter(t=>t.subject===sub.id);return [...zero,...CORE_TOPICS.filter(t=>t.subject===sub.id).map(t=>({...t,order:t.order+zero.length,prereq:t.prereq.length?t.prereq:zero.length?[zero.at(-1).id]:[]}))]});
+export const LEVELS={zero:'Nível 1 · Zero absoluto',base:'Fácil · Fundamentos',intermediário:'Médio · Intermediário',avançado:'Difícil · Avançado'};
 export const CONFIDENCE=[{id:'never',label:'Nunca estudei',score:0},{id:'forgot',label:'Estudei, mas esqueci',score:1},{id:'unsure',label:'Estudei, mas não tenho segurança',score:2},{id:'studied',label:'Estudei e tenho alguma segurança',score:3},{id:'secure',label:'Tenho segurança',score:4}];
 export const EXAMS=[
  {year:'2027',name:'PS EFOMM/2027',note:'Marinha: edital, provas dos 2 dias e gabaritos definitivos.',url:OFFICIAL.edital},
@@ -143,3 +145,4 @@ export const WRITING_PROMPTS=[
  'Preservação ambiental e desenvolvimento econômico no contexto marítimo.',
  'A importância da comunicação e do trabalho em equipe em ambientes profissionais.'
 ];
+

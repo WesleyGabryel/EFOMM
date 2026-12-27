@@ -137,7 +137,7 @@ export function dailyMissions(s,date=today()){
  ];
 }
 export function roadmap(s){
- return ['base','intermediário','avançado'].map(level=>{
+ return ['zero','base','intermediário','avançado'].map(level=>{
   const topics=TOPICS.filter(t=>t.level===level),objective=topics.filter(t=>t.subject!=='red');
   return {level,total:topics.length,studied:topics.filter(t=>s.lessons[t.id]).length,objective:objective.length,consolidated:objective.filter(t=>readiness(s,t)==='consolidado').length};
  })
@@ -149,3 +149,4 @@ export function rateFlashcard(s,topic,remembered,date=today()){
  const old=s.flashcards[topic],index=remembered?Math.min(old?old.index+1:0,INTERVALS.length-1):0;
  s.flashcards[topic]={index,due:addDays(date,INTERVALS[index])};return s.flashcards[topic];
 }
+

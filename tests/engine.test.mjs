@@ -4,7 +4,7 @@ import {TOPICS,SUBJECTS,CONFIDENCE,RESOURCES} from '../public/curriculum.js';
 import {QUESTIONS,mockQuestions,pickQuestions} from '../public/questions.js';
 import * as E from '../public/engine.js';
 test('curriculum, all objective modules have valid original exercises and resource references',()=>{
- assert.equal(TOPICS.length,67);
+ assert.equal(TOPICS.length,82);
  assert.equal(new Set(TOPICS.map(t=>t.id)).size,TOPICS.length);
  assert.equal(new Set(QUESTIONS.map(q=>q.id)).size,QUESTIONS.length);
  for(const t of TOPICS){assert(t.resources.every(x=>RESOURCES[x]));if(t.subject!=='red')assert(QUESTIONS.filter(q=>q.topic===t.id).length>=2,t.id)}
@@ -64,3 +64,5 @@ test('additional exercises retain old IDs, are distinct and all correct options 
  for(const s of SUBJECTS.filter(x=>x.objective))assert(QUESTIONS.filter(q=>q.subject===s.id).length>=40);
  assert.equal(QUESTIONS[0].id,'mat-01-q01');
 });
+
+test('zero absoluto vem antes do conteúdo do edital e treina todas as tabuadas',()=>{const s=E.initialState();const first=E.buildPlan(s).blocks;assert(first.every(b=>E.getTopic(b.topic).level==='zero'));assert.equal(QUESTIONS.filter(q=>q.topic==='mat-z04').length,121);assert.equal(QUESTIONS.filter(q=>q.topic==='mat-z05').length,100);assert(TOPICS.find(t=>t.id==='mat-01').prereq.includes('mat-z08'));});
