@@ -9,6 +9,6 @@
   "scripts": {
     "start": "node src/server.mjs",
     "test": "node --test",
-    "check": "node --check public/app.js && node --check public/curriculum.js && node --check public/questions.js && node --check public/engine.js && node --check src/server.mjs && node --check public/guide.js && node --check public/transport.js"
+    "check": "node --check public/app.js && node --check public/curriculum.js && node --check public/questions.js && node --check public/engine.js && node --check src/server.mjs && node --check public/guide.js && node --check public/transport.js && node --check public/past-exams.js"
   }
 }
