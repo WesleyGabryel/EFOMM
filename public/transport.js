@@ -39,13 +39,14 @@ async function initFirebase(){
  })().catch(e=>{initFlight=null;throw e});
  return initFlight;
 }
-export async function enableCloud(){
+export async function enableCloud({selectAccount=false}={}){
  if(loginFlight)return loginFlight;
  loginFlight=(async()=>{
   await initFirebase();
   user=auth.currentUser;
-  if(!user){
+  if(!user||selectAccount){
    const provider=new firebase.authentication.GoogleAuthProvider();
+   if(selectAccount)provider.setCustomParameters({prompt:'select_account'});
    const result=await firebase.authentication.signInWithPopup(auth,provider);
    user=result.user||auth.currentUser;
   }
@@ -66,14 +67,19 @@ export function stageCloudSnapshot(snapshot){return pagesMode&&user?google.stage
 export function localBackupAvailable(){return !pagesMode||google.localOK()}
 export function recoveryCopies(){return pagesMode?google.recoveryCopies():[]}
 export function googleSyncMessage(){return pagesMode?google.reason():''}
+function authSnapshot(){return {authenticated:!!user,setup:false,preview:false,cloud:!!user,google:!!user,googleUser:!!user,email:user?.email||'',synced:!!user&&google.ready(),syncMessage:google.reason()}}
+export async function googleAuthStatus(){
+ try{
+  await initFirebase();
+  user=auth.currentUser;google.attach(user?.uid||null);
+  return authSnapshot();
+ }catch(e){return {authenticated:false,setup:false,preview:false,cloud:false,googleUser:false,authError:e?.message||'Não foi possível inicializar o Google.'}}
+}
 async function localApi(path,method='GET',data){
  if(path==='status'){
-  try{
-   await initFirebase();
-   user=auth.currentUser;google.attach(user?.uid||null);
-   if(user)await synchronize();
-   return {authenticated:!!user,setup:false,preview:false,cloud:!!user,google:!!user,googleUser:!!user,email:user?.email||'',synced:!!user&&google.ready(),syncMessage:google.reason()};
-  }catch(e){return {authenticated:false,setup:false,preview:false,cloud:false,googleUser:false,authError:e?.message||'Não foi possível inicializar o Google.'}}
+  const status=await googleAuthStatus();
+  if(status.authenticated){await synchronize();return authSnapshot()}
+  return status;
  }
  if(path==='state'&&method==='GET'){
   if(!user)throw Error('Entre com sua conta Google.');
