@@ -61,3 +61,23 @@ body{background:var(--bg);color:var(--text)}.topbar{background:#fffffff5;backdro
 }
 @keyframes efomm-enter{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @keyframes efomm-reveal{from{transform:translateY(10px);opacity:.8}to{transform:translateY(0);opacity:1}}
+
+/* Character progression: six portraits from one original artwork. */
+.character-card{border:1px solid #d9c497;background:linear-gradient(120deg,#fff 45%,#faf6e9);overflow:hidden;gap:20px;min-height:176px}
+.stage-portrait{background-image:url('./evolution.webp');background-repeat:no-repeat;background-size:300% 200%;background-position:var(--stage-x) var(--stage-y);aspect-ratio:1;border-radius:12px;flex-shrink:0;background-color:#f4eee6}
+.current-character{width:154px;border:2px solid #c6a251;box-shadow:0 8px 20px #ab89541c}
+.uniform-name{font-weight:650;color:#755c27;margin:4px 0 8px}
+.character-reflection{margin:10px 0 0;font-size:.95rem;line-height:1.5;font-style:italic;color:#514934}
+.character-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.character-stage{border:1px solid #e7dfce;border-radius:14px;overflow:hidden;background:#fff}
+.character-stage.now{border:2px solid #b8974d;box-shadow:0 4px 20px #b8974d25}
+.character-stage.locked .stage-portrait{filter:saturate(.38);opacity:.74}
+.character-stage .stage-portrait{border-radius:0;width:100%}
+.character-stage-info{display:grid;gap:7px;padding:12px}
+.character-stage-info strong{font-size:1rem}.character-stage-info p{margin:0;color:#665d52;font-size:.88rem;line-height:1.45}
+.reflection-result{border-left:4px solid #b8974d;background:#fbf8ef}.reflection-result p{font-size:1.2rem;line-height:1.55;font-style:italic}
+.cloud-notice{background:#f7f5ed;border:1px solid #e4d8b7}
+#cloud-retry[hidden]{display:none}
+@media(max-width:760px){.character-card{flex-wrap:nowrap;align-items:center;gap:12px}.current-character{width:100px}.character-card .btn{width:auto}.character-path{grid-template-columns:repeat(2,minmax(0,1fr))}.character-stage-info{padding:9px}.character-card .level-main{min-width:0}.character-card .between{flex-wrap:wrap}.character-reflection{font-size:.83rem}}
+@media(max-width:440px){.character-card{flex-wrap:wrap}.current-character{width:94px}.character-card .level-main{flex:1}.character-card>.btn{width:100%}}
+@media(prefers-reduced-motion:no-preference){.current-character{animation:character-appear .45s ease-out}@keyframes character-appear{from{opacity:.65;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}}

@@ -20,7 +20,7 @@ const str=(x,max=4000)=>typeof x==='string'?x.slice(0,max):'';
 const int=(x,min,max)=>Number.isInteger(x)?Math.min(max,Math.max(min,x)):min;
 const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 const arr=(x,max)=>{if(!Array.isArray(x))return [];if(x.length>max)throw Error('Limite de registros atingido. Exporte uma cópia do progresso antes de continuar.');return x};
-export function initialState(){return {schema:1,profile:{name:'Wesley',campus:'A definir',target:'Próximo processo seletivo',examDate:'',start:today()},routine:{weekdays:{morning:180,afternoon:0,night:60},saturday:{morning:120,afternoon:60,night:0},sunday:{morning:120,afternoon:60,night:0}},diagnostic:{},learning:{startingLevel:'zero',pace:'slow',explanation:'steps',retention:'practice',focusMinutes:25,mathConfidence:'none',writingConfidence:'none',obstacles:[]},lessons:{},reviews:{},flashcards:{},attempts:[],errors:{},sessions:[],plan:null,notes:{},writings:[],mocks:[],officials:[],officialAttempts:{},settings:{onboarded:false,profileReady:false},baseline:blankAssessment(),created:today()}}
+export function initialState(){return {schema:1,profile:{name:'Wesley',campus:'A definir',target:'Próximo processo seletivo',examDate:'',start:today()},routine:{weekdays:{morning:180,afternoon:0,night:60},saturday:{morning:120,afternoon:60,night:0},sunday:{morning:120,afternoon:60,night:0}},diagnostic:{},learning:{startingLevel:'zero',pace:'slow',explanation:'steps',retention:'practice',focusMinutes:25,mathConfidence:'none',writingConfidence:'none',obstacles:[]},lessons:{},reviews:{},flashcards:{},attempts:[],errors:{},sessions:[],plan:null,notes:{},writings:[],mocks:[],officials:[],officialAttempts:{},settings:{onboarded:false,profileReady:false},baseline:blankAssessment(),workspace:{route:'dashboard',lessonId:null,selectedBlockId:null,session:null,timer:null,writing:{prompt:0,title:'',text:'',lines:'',checks:[]}},created:today()}}
 export function sanitizeState(input){
  if(!obj(input)||input.schema!==1)throw Error('Formato do progresso inválido.');
  const s=initialState();
@@ -47,6 +47,22 @@ export function sanitizeState(input){
  for(const m of arr(input.mocks,2000)){if(!validDay(m?.date))continue;const scores={};for(const sub of SUBJECTS.filter(x=>x.objective)){const total=int(m.scores?.[sub.id]?.total,0,100);scores[sub.id]={right:int(m.scores?.[sub.id]?.right,0,total),total}}s.mocks.push({id:str(m.id,120),date:m.date,scores,minutes:int(m.minutes,0,600)})}
  for(const o of arr(input.officials,2000)){if(!validDay(o?.date))continue;const scores={};for(const sub of SUBJECTS.filter(x=>x.objective)){const n=o.scores?.[sub.id];scores[sub.id]=Number.isInteger(n)?int(n,0,20):null}s.officials.push({id:str(o.id,120),date:o.date,year:str(o.year,30),scores,note:str(o.note,2000)})}
  if(obj(input.officialAttempts))for(const [id,a] of Object.entries(input.officialAttempts)){if(getExamItem(id)&&validDay(a?.date)&&['A','B','C','D','E','?'].includes(a.choice))s.officialAttempts[id]={choice:a.choice,date:a.date}}
+ if(obj(input.workspace)){
+  const w=input.workspace,ws=s.workspace;
+  const routes=['dashboard','journey','plan','diagnostic','lessons','lesson','tutor','practice','question','exams','archive','research','errors','reviews','flashcards','writing','progress','library','settings'];
+  ws.route=routes.includes(w.route)?w.route:'dashboard';
+  ws.lessonId=T[w.lessonId]?w.lessonId:null;
+  ws.selectedBlockId=s.plan?.blocks.some(b=>b.id===w.selectedBlockId)?w.selectedBlockId:null;
+  if(obj(w.writing))ws.writing={prompt:int(w.writing.prompt,0,200),title:str(w.writing.title,200),text:str(w.writing.text,14000),lines:str(w.writing.lines,3),checks:Array.isArray(w.writing.checks)?w.writing.checks.slice(0,6).map(Boolean):[]};
+  const active=w.session;
+  if(obj(active)&&Array.isArray(active.qids)&&active.qids.length>0&&active.qids.length<=200&&active.qids.every(qid=>getQuestion(qid))&&new Set(active.qids).size===active.qids.length){
+   const answers={},checked={};for(const qid of active.qids){const q=getQuestion(qid),choice=active.answers?.[qid];if(Number.isInteger(choice)&&choice>=0&&choice<q.options.length){answers[qid]=choice;if(active.checked?.[qid])checked[qid]=true}}
+   ws.session={qids:[...active.qids],mode:['treino','simulado','revisão'].includes(active.mode)?active.mode:'treino',index:int(active.index,0,active.qids.length-1),answers,checked,started:Number.isFinite(active.started)&&active.started>0?Math.min(active.started,Date.now()):Date.now(),complete:!!active.complete,finished:Number.isFinite(active.finished)?active.finished:null};
+  }
+  if(obj(w.timer)&&T[w.timer.topic]&&Number.isFinite(w.timer.started)&&w.timer.started>0&&w.timer.started<=Date.now())ws.timer={topic:w.timer.topic,started:w.timer.started,blockId:str(w.timer.blockId,120),kind:str(w.timer.kind,20)};
+  if(ws.route==='question'&&!ws.session)ws.route='practice';
+  if(ws.route==='lesson'&&!ws.lessonId)ws.route='lessons';
+ }
  s.settings.onboarded=!!input.settings?.onboarded;s.settings.profileReady=!!input.settings?.profileReady||s.settings.onboarded;s.baseline=sanitizeAssessment(input.baseline);s.created=validDay(input.created)?input.created:today();return s;
 }
 export const weeklyMinutes=routine=>GROUPS.reduce((sum,g)=>sum+(g.id==='weekdays'?5:1)*PERIODS.reduce((a,p)=>a+int(routine?.[g.id]?.[p.id],0,480),0),0);
@@ -148,7 +164,10 @@ export function experience(s){
  const practice=firstCorrect.size*5+correctByDay.size;
  const correction=reviewed.size*4;
  const consistency=studyDays.size*10;
- const xp=time+theory+practice+correction+consistency;
+ const simulatedDays=new Set(s.mocks.map(m=>m.date));
+ const completeOfficialYears=new Set(s.officials.filter(o=>SUBJECTS.filter(x=>x.objective).every(sub=>Number.isInteger(o.scores?.[sub.id]))).map(o=>o.year));
+ const examXP=simulatedDays.size*15+completeOfficialYears.size*30;
+ const xp=time+theory+practice+correction+consistency+examXP;
  // Required cumulative points for level L = 100*(L-1) + 5*(L-1)*(L-2).
  const threshold=l=>100*(l-1)+5*(l-1)*(l-2);
  let lo=1,hi=2;while(threshold(hi)<=xp)hi*=2;
@@ -156,7 +175,7 @@ export function experience(s){
  const begin=threshold(lo),end=threshold(lo+1);
  const milestones=[{at:1,name:'Aprendiz'},{at:5,name:'Explorador'},{at:10,name:'Navegador'},{at:20,name:'Estrategista'},{at:40,name:'Veterano'},{at:80,name:'Farol'}];
  const rank=milestones.filter(m=>m.at<=lo).at(-1).name;
- return {xp,level:lo,rank,current:xp-begin,next:end-begin,remaining:end-xp,time,theory,practice,correction,consistency,studyDays:studyDays.size,firstCorrect:firstCorrect.size};
+ return {xp,level:lo,rank,current:xp-begin,next:end-begin,remaining:end-xp,time,theory,practice,correction,consistency,examXP,studyDays:studyDays.size,firstCorrect:firstCorrect.size};
 }
 export function dailyMissions(s,date=today()){
  const sessions=s.sessions.filter(x=>x.date===date),attempts=s.attempts.filter(x=>x.date===date);
