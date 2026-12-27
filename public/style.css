@@ -7,16 +7,16 @@
 .level-card{display:flex;align-items:center;gap:20px;border-color:#34584f;background:linear-gradient(120deg,#142d29 0%,var(--panel) 68%)}.level-insignia{flex:0 0 76px;width:76px;height:84px;display:grid;place-items:center;background:linear-gradient(140deg,#9cffa7,#53bda1);clip-path:polygon(50% 0,94% 22%,94% 72%,50% 100%,6% 72%,6% 22%);color:#0b3022;font-weight:900;font-size:30px;box-shadow:0 0 12px #8bedc8}.level-main{flex:1;min-width:0}.level-main h2{margin-bottom:8px}.level-main .between{font-size:13px;gap:10px}.level-main progress{margin:7px 0}.level-main small{display:block;color:var(--muted)}.guide-steps{display:grid;gap:8px;margin:14px 0}.guide-steps h3{margin-bottom:4px}.preview-notice{border-radius:10px;border:1px solid #426d62;background:#152f2a;color:#d5f7df;padding:12px 16px;margin-bottom:16px;font-size:14px}.flash-face{display:grid;align-content:center;min-height:260px;padding:25px;text-align:center;background:#10252c;border:1px solid #385d58;border-radius:16px}.flash-face h2{font-size:clamp(20px,3vw,30px);margin:12px 0}.answer-face{margin-top:18px;text-align:left}.answer-face .example{margin-top:12px}.flash-card{max-width:850px;margin-inline:auto}.flash-card select{display:block;margin-top:8px}
 @media(max-width:760px){.level-card{flex-wrap:wrap;gap:12px}.level-card>.btn{width:100%}.level-insignia{flex-basis:55px;width:55px;height:62px;font-size:24px}.level-main h2{font-size:19px}.level-main .between{font-size:12px;flex-wrap:wrap}.flash-face{min-height:220px;padding:20px 14px}.preview-notice{font-size:13px;padding:10px 12px}.top-right #save-status{font-size:11px}.btn,.tab{min-height:42px}input,select,textarea{font-size:16px}.sidebar{overflow-y:auto}.content{padding-bottom:calc(42px + env(safe-area-inset-bottom))}}
 
-/* EFON: visual claro, contraste alto e acessibilidade móvel */
+/* EFOMM: visual claro, contraste alto e acessibilidade móvel */
 :root{color-scheme:light;--bg:#f6f8fc;--side:#ffffff;--panel:#ffffff;--panel2:#edf3fb;--line:#dce4ed;--muted:#526477;--text:#162334;--accent:#135ec8;--teal:#087d79;--blue:#145cb6;--gold:#8b6200;--violet:#6539ac;--rose:#b53359;--bad:#b42318;--shadow:0 12px 34px rgba(19,47,82,.09)}
 body{background:var(--bg);color:var(--text)}
 .brand .mark{background:#155fc9;color:white;border-radius:13px}
-.efon-wordmark{font-weight:900;letter-spacing:.11em;color:#155fc9}
+.efomm-wordmark{font-weight:900;letter-spacing:.11em;color:#155fc9}
 .preview-notice{background:#e9f2ff;color:#173c70;border:1px solid #c6dcfb}
 @media(max-width:720px){.content{padding:16px}.card{border-radius:16px}}
 
-/* EFON: navio mercante decorativo ao fundo, preservando a leitura */
-.efon-logo{display:block;width:46px;height:46px;object-fit:contain;flex-shrink:0}
+/* EFOMM: navio mercante decorativo ao fundo, preservando a leitura */
+.efomm-logo{display:block;width:46px;height:46px;object-fit:contain;flex-shrink:0}
 .login-art{position:relative;isolation:isolate;overflow:hidden}
 .login-art:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.23;background:linear-gradient(120deg,rgba(255,255,255,.85),rgba(255,255,255,.65)),url("./ship.svg") center 65% / cover no-repeat}
 .login-art>*{position:relative}
