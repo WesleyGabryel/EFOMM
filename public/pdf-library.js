@@ -72,7 +72,7 @@ function installStyles(){if(document.getElementById('efomm-pdf-styles'))return;c
 function option(v,l){return '<option value="'+esc(v)+'">'+esc(l)+'</option>'}
 function card(p){
  const url=linkFor(p.id);
- return '<article class="pdf-item"><span class="pdf-doc" aria-hidden="true">PDF</span><div><div class="pdf-meta"><span class="pill">'+esc(PDF_LEVELS[p.level])+'</span><span class="pill">'+esc(p.type)+'</span></div><h3>'+esc(display(p))+'</h3><small class="muted">'+esc(SUBJECTS[p.subject])+' · '+esc(sizeLabel(p.bytes))+'</small>'+(p.note?'<p class="muted">'+esc(p.note)+'</p>':'')+(p.related.length?'<small class="muted">Versão relacionada preservada no acervo.</small>':'')+'<small class="muted">'+esc(p.name)+'</small></div><div class="pdf-cta">'+(url?'<a class="btn small primary" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Abrir PDF ↗</a>':'<span class="pill pdf-locked">Aguardando ativação</span>')+'</div></article>';
+ return '<article class="pdf-item"><span class="pdf-doc" aria-hidden="true">PDF</span><div><div class="pdf-meta"><span class="pill">'+esc(PDF_LEVELS[p.level])+'</span><span class="pill">'+esc(p.type)+'</span></div><h3>'+esc(display(p))+'</h3><small class="muted">'+esc(SUBJECTS[p.subject])+' · '+esc(sizeLabel(p.bytes))+'</small>'+(p.note?'<p class="muted">'+esc(p.note)+'</p>':'')+(p.related.length?'<small class="muted">Versão relacionada preservada no acervo.</small>':'')+'<small class="muted">'+esc(p.name)+'</small></div><div class="pdf-cta"><button class="btn small ghost" data-pad="'+esc(p.id)+'" data-desc="'+esc(p.name)+'">✎ Rascunho</button>'+(url?'<a class="btn small primary" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Abrir PDF ↗</a>':'<span class="pill pdf-locked">Aguardando ativação</span>')+'</div></article>';
 }
 if(typeof HTMLElement!=='undefined'&&typeof customElements!=='undefined'){
  class PDFLibrary extends HTMLElement{
@@ -110,3 +110,4 @@ if(typeof HTMLElement!=='undefined'&&typeof customElements!=='undefined'){
  if(!customElements.get('efomm-pdf-library'))customElements.define('efomm-pdf-library',PDFLibrary);
  handleHash();window.addEventListener('hashchange',handleHash);
 }
+
