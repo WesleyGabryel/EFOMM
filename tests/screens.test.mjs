@@ -31,7 +31,10 @@ test('templates render dashboard and all navigation screens with persisted state
   await click('nav','practice');assert.match(root.innerHTML,/320\.810/);assert.match(root.innerHTML,/Variações geradas/);await click('nav','writing');assert.match(root.innerHTML,/Curso do zero à redação completa/);assert.match(root.innerHTML,/Título e tipologia textual/);await click('lesson','por-03');assert.match(root.innerHTML,/Português passo a passo/);await click('nav','flashcards');await click('flash-reveal');assert.match(root.innerHTML,/Lembrei/);
   await click('lesson',QUESTIONS[0].topic);assert.match(root.innerHTML,/Entenda a teoria/);
   await click('topic-practice',QUESTIONS[0].topic);assert.match(root.innerHTML,/Sessão de questões/);assert.match(root.innerHTML,/Quero uma pista/);assert.match(root.innerHTML,/Me ensine passo a passo/);
+  const notebookInfo=()=>JSON.parse(decodeURIComponent(root.innerHTML.match(/<efomm-notebook data-info="([^"]+)"/)[1]));
+  assert.equal(notebookInfo().canCorrect,false);assert.ok(!Object.hasOwn(notebookInfo(),'correct'));
   await click('choose',undefined,{index:'0'});assert.match(root.innerHTML,/Confirmar resposta/);
+  await click('check-answer');assert.equal(notebookInfo().canCorrect,true);assert.ok(notebookInfo().correct);await new Promise(resolve=>setImmediate(resolve));
  }finally{Object.assign(globalThis,saved)}
 });
 
