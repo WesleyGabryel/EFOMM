@@ -8,7 +8,7 @@ test('writing video course progresses from beginner to EFOMM and preserves check
   assert.equal(VIDEO_STEPS.length,24);
   assert.equal(WRITING_MODULES.length,4);
   assert.equal(new Set(VIDEO_STEPS.map(s=>s.id)).size,24);
-  assert.equal(new Set(VIDEO_STEPS.map(s=>s.video)).size,12);
+  assert.equal(new Set(VIDEO_STEPS.map(s=>s.video)).size,15);
   assert.equal((renderWritingVideoCourse().match(/https:\/\/www.youtube.com\/watch\?v=[\w-]{11}/g)||[]).length,24);
   assert.ok(markVideoStep('start',true));
   assert.equal(writingVideoSummary(),'1 de 24 etapas praticadas');
