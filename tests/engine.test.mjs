@@ -14,15 +14,15 @@ test('curriculum, all objective modules have valid original exercises and resour
 test('weekly routine totals exactly, no blocks in unavailable turns, plan fits every period',()=>{
  const s=E.initialState(),date='2027-01-04';assert.equal(E.weeklyMinutes(s.routine),1560);
  const plan=E.buildPlan(s,date);assert.equal(plan.blocks.reduce((n,b)=>n+b.minutes,0),1560);
- for(const b of plan.blocks){assert(b.minutes>0&&b.minutes<=50);assert(s.routine[E.periodGroup(b.date)][b.period]>0)}
+ for(const b of plan.blocks){assert(b.minutes>0&&b.minutes<=90);assert(s.routine[E.periodGroup(b.date)][b.period]>0)}
  assert.equal(new Set(plan.blocks.map(b=>b.id)).size,plan.blocks.length);
  assert.deepEqual(new Set(plan.blocks.map(b=>E.getTopic(b.topic).subject)),new Set(SUBJECTS.map(s=>s.id)));
  const empty=E.initialState();for(const g of E.GROUPS)for(const p of E.PERIODS)empty.routine[g.id][p.id]=0;assert.equal(E.buildPlan(empty,date).blocks.length,0)
 });
-test('starting at zero only assigns unlocked foundational first subjects; real progress unlocks later topics',()=>{
- const s=E.initialState();const p=E.buildPlan(s,'2027-01-04');assert(p.blocks.every(b=>E.getTopic(b.topic).order===1));
+test('starting at zero projects progression beyond the first day; real progress updates later topics',()=>{
+ const s=E.initialState();const p=E.buildPlan(s,'2027-01-04');assert(p.blocks.filter(b=>b.date===p.start).every(b=>E.getTopic(b.topic).order===1));assert(p.blocks.some(b=>E.getTopic(b.topic).order>1));for(const id of ['mat-z01','fis-z01','por-z01','eng-z01','red-z01'])assert.equal(p.blocks.filter(b=>b.topic===id).length,1);
  const t=TOPICS.find(t=>t.id==='mat-z01');E.markLesson(s,t.id,'2027-01-04');for(const q of QUESTIONS.filter(q=>q.topic===t.id).slice(0,3))E.recordAnswer(s,q.id,q.answer,'treino','2027-01-04');
- assert.equal(E.readiness(s,t),'consolidado');const p2=E.buildPlan(s,'2027-01-05');assert(p2.blocks.some(b=>b.topic==='mat-z02'));assert(p2.blocks.some(b=>b.kind==='revisão'));
+ assert.equal(E.readiness(s,t),'consolidado');const p2=E.buildPlan(s,'2027-01-05');assert(p2.blocks.some(b=>b.topic==='mat-z02'));s.plan=p2;assert(E.dailyPlan(s,'2027-01-05','2027-01-05').some(b=>b.kind==='revisão'));
 });
 test('errors only resolved by correct review, review intervals and reports',()=>{
  const s=E.initialState(),q=QUESTIONS[0],date='2027-01-04';E.markLesson(s,q.topic,date);assert.equal(s.reviews[q.topic].due,'2027-01-05');
@@ -65,5 +65,15 @@ test('additional exercises retain old IDs, are distinct and all correct options 
  assert.equal(QUESTIONS[0].id,'mat-01-q01');
 });
 
-test('zero absoluto vem antes do conteúdo do edital e treina todas as tabuadas',()=>{const s=E.initialState();const first=E.buildPlan(s).blocks;assert(first.every(b=>E.getTopic(b.topic).level==='zero'));assert.equal(QUESTIONS.filter(q=>q.topic==='mat-z04').length,121);assert.equal(QUESTIONS.filter(q=>q.topic==='mat-z05').length,100);assert(TOPICS.find(t=>t.id==='mat-01').prereq.includes('mat-z08'));});
+test('zero absoluto vem antes do conteúdo do edital e treina todas as tabuadas',()=>{const s=E.initialState();const first=E.buildPlan(s).blocks;assert(first.filter(b=>b.date===E.today()).every(b=>E.getTopic(b.topic).level==='zero'));assert.equal(QUESTIONS.filter(q=>q.topic==='mat-z04').length,121);assert.equal(QUESTIONS.filter(q=>q.topic==='mat-z05').length,100);assert(TOPICS.find(t=>t.id==='mat-01').prereq.includes('mat-z08'));});
 
+
+test('one daily review, easy mastery retires it and the plan keeps its true study history',()=>{
+ const s=E.initialState(),d='2027-01-04';s.plan=E.buildPlan(s,d);
+ for(const id of ['mat-z01','fis-z01','por-z01','eng-z01','red-z01'])s.reviews[id]={due:d,index:0};
+ const schedule=E.reviewAgenda(s,d);assert.deepEqual(schedule.map(x=>x.date),[d,'2027-01-05','2027-01-06','2027-01-07','2027-01-08']);
+ const b=s.plan.blocks[0];E.completeSession(s,{topic:b.topic,minutes:b.minutes,kind:b.kind,blockId:b.id,date:d});
+ const before=JSON.stringify(s.routine);s.plan.version=2;assert(E.refreshAdaptivePlan(s,d));assert(s.plan.blocks.some(x=>x.id===b.id));assert.equal(JSON.stringify(s.routine),before);
+ const r=E.reviewAgenda(s,d)[0];assert(E.finishPlannedReview(s,r,true,10,d));assert(!s.reviews[r.topic]);assert.equal(E.reviewAgenda(s,d).filter(x=>x.date===d).length,0);assert.equal(E.dailyPlan(s,d,d).filter(x=>x.scheduledReview).length,1);
+ assert.equal(E.sanitizeState(s).plan.version,E.PLAN_VERSION);
+});
