@@ -1,7 +1,7 @@
 // A zero-prerequisite bridge. Stable IDs preserve existing progress.
 const rows={
  mat:[
- ['Números, contagem e valor posicional',30,'Um número representa uma quantidade. 0 significa nenhuma unidade. Cada casa da direita para a esquerda vale unidades, dezenas e centenas.','Em 243: 2 centenas = 200; 4 dezenas = 40; 3 unidades = 3. 200+40+3=243.','Conte objetos, escreva os números de 0 a 100 e decomponha cada número em casas.',['math','ferrettoAdd']],
+ ['Números, contagem e valor posicional',30,'Um número representa uma quantidade. Algarismos são os símbolos 0 a 9; os mesmos algarismos podem ter valores diferentes dependendo da posição. Uma unidade vale 1, uma dezena vale 10 unidades, uma centena vale 100 unidades. A partir da direita: unidade, dezena, centena. Em 506, o 5 vale 500, o 0 mostra que não há dezenas e o 6 vale 6.','Em 243: 2 centenas = 200; 4 dezenas = 40; 3 unidades = 3. 200+40+3=243.','Conte objetos, escreva os números de 0 a 100 e decomponha cada número em casas.',['math','ferrettoAdd']],
  ['Adição do zero',35,'Somar é juntar quantidades. Comece no primeiro número e avance na reta numérica. Ao chegar a dez unidades, troque por uma dezena.','7+5: complete 10 usando 3; restam 2. 10+2=12. Em 27+15, 7+5=12: escreva 2 e leve 1 dezena. 2+1+1=4, logo 42.','Use dedos ou riscos primeiro; depois faça contas de cabeça. Confira contando de novo.',['ferrettoAdd','math']],
  ['Subtração do zero',35,'Subtrair é descobrir quanto resta ou qual é a diferença. Troque uma dezena por dez unidades quando necessário.','32−17: troque 1 dezena por 10 unidades. 12−7=5; 2−1=1; resultado 15. Confira: 15+17=32.','Treine retirar, comparar e fazer a operação inversa.',['ferrettoAdd','math']],
  ['Multiplicação e tabuada 0 a 10',45,'Multiplicar é somar grupos iguais. Ex.: 3×4 = três grupos de quatro. Zero vezes qualquer número é zero; um vezes conserva o número.','6×7 = 5×7 + 1×7 = 35+7 = 42. Inverta: 7×6 também vale 42.','Pratique as tabuadas 0,1,2,5,10; depois 3,4,6,7,8,9. Responda antes de consultar a tabela. Repita os erros no dia seguinte.',['math','ferretto']],
@@ -15,7 +15,7 @@ const rows={
  ['Medir distância, tempo e massa',35,'Medir é comparar uma quantidade com uma unidade. Use régua, relógio e balança. 1 metro tem 100 centímetros, 1 minuto tem 60 segundos.','2 minutos = 60+60 = 120 s. 300 cm = 3 m. Identifique a unidade que foi pedida antes de calcular.','Converta distâncias e tempos pequenos. Faça uma tabela com grandeza, instrumento e unidade.',['physics','math']]
  ],
  por:[
- ['Palavras, frases e pontuação inicial',30,'Uma palavra expressa uma ideia. Uma frase transmite sentido. Use letra maiúscula no começo e ponto para encerrar uma afirmação.','“O aluno estuda.” tem três palavras. O ponto encerra a ideia; “O aluno estuda?” faz uma pergunta.','Leia frases em voz alta, conte palavras e reescreva com maiúscula e pontuação.',['portuguese','khanpt']],
+ ['Palavras, frases e pontuação inicial',30,'Palavra é uma unidade da língua com significado ou função: navio, azul, estudar. Sozinhas, as palavras podem nomear coisas, descrever ou indicar ações. Frase é um enunciado com sentido completo em um contexto: Silêncio! ou O navio chegou. Frase não exige verbo; quando contém verbo, há uma oração. Separe palavras por espaços, inicie a frase com maiúscula e use ponto final para afirmar, interrogação para perguntar e exclamação para expressar emoção ou ordem.','Em O aluno estuda. há três palavras, uma frase e uma oração porque estuda é verbo. Em Bom dia! há duas palavras e uma frase sem verbo. O aluno estuda? é uma pergunta; Cuidado! é uma advertência.','Leia frases em voz alta, conte palavras e reescreva com maiúscula e pontuação.',['portuguese','khanpt']],
  ['Quem faz o quê? Leitura de frases',35,'Descubra quem aparece na frase e o que acontece. Comece com textos de duas a três linhas, sem procurar regras complexas.','“Ana abriu o livro.” Quem? Ana. O que fez? abriu. O quê? o livro.','Responda quem, o quê, quando e onde usando apenas informações escritas.',['leticiaTexto','khanpt']]
  ],
  eng:[
@@ -52,4 +52,15 @@ export function zeroQuestions(add){
  ];
  for(let n=1;n<=10;n++)opt('fis-z02',`Quantos segundos existem em ${n} minuto(s)?`,n*60,`1 minuto tem 60 segundos: ${n}×60=${n*60}.`);
  for(const q of qs)add(...q);
+ // Questões variadas acrescentadas ao fim: IDs antigos permanecem estáveis.
+ add('mat-z01','No número 352, qual é o valor do algarismo 5?','50',['5','500','2','300'],'O 5 está na casa das dezenas: 5 × 10 = 50.');
+ add('mat-z01','Qual número possui 4 centenas, 2 dezenas e 7 unidades?','427',['472','247','724','407'],'400 + 20 + 7 = 427.');
+ add('mat-z01','Qual algarismo ocupa a casa das unidades em 816?','6',['8','1','80','16'],'A primeira casa, a partir da direita, é a das unidades.');
+ add('mat-z01','Qual é a decomposição correta de 609?','600 + 9',['60 + 9','600 + 90','6 + 9','900 + 6'],'São 6 centenas, zero dezenas e 9 unidades.');
+ add('por-z01','Qual alternativa é uma frase com sentido completo?','O barco chegou.',['o','barco','chegou o','barco e'],'A frase informa algo completo; o barco chegou.');
+ add('por-z01','Em “Bom dia!”, quantas palavras aparecem?','2',['1','3','4','5'],'Bom e dia são duas palavras; o sinal de exclamação não é palavra.');
+ add('por-z01','Qual frase não contém verbo?','Que frio!',['Ana dormiu.','O navio saiu.','Nós estudamos.','Ele escreveu.'],'Que frio! é uma frase nominal: comunica uma ideia sem verbo.');
+ add('por-z01','Qual sinal completa “Você estudou hoje” se for uma pergunta?','?',['.','!',',',':'],'O ponto de interrogação sinaliza a pergunta.');
+ add('por-z01','Na frase “A menina leu.”, qual palavra indica ação?','leu',['A','menina','a menina','ponto'],'Leu é o verbo que indica a ação realizada.');
+ add('por-z01','Qual alternativa está escrita como uma frase afirmativa completa?','O sol nasceu.',['o sol nasceu','O sol nasceu?','O sol','o Sol nasceu,'],'Começa com maiúscula, transmite sentido completo e termina com ponto final.');
 }
