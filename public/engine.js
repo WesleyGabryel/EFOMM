@@ -52,7 +52,7 @@ export function sanitizeState(input){
   const routes=['dashboard','journey','plan','diagnostic','lessons','lesson','tutor','practice','question','exams','archive','research','errors','reviews','flashcards','writing','progress','library','settings'];
   ws.route=routes.includes(w.route)?w.route:'dashboard';
   ws.lessonId=T[w.lessonId]?w.lessonId:null;
-  ws.selectedBlockId=s.plan?.blocks.some(b=>b.id===w.selectedBlockId)?w.selectedBlockId:null;
+  ws.selectedBlockId=findPlanBlock(s,w.selectedBlockId)?w.selectedBlockId:null;
   if(obj(w.writing))ws.writing={prompt:int(w.writing.prompt,0,200),title:str(w.writing.title,200),text:str(w.writing.text,14000),lines:str(w.writing.lines,3),checks:Array.isArray(w.writing.checks)?w.writing.checks.slice(0,6).map(Boolean):[]};
   const active=w.session;
   if(obj(active)&&Array.isArray(active.qids)&&active.qids.length>0&&active.qids.length<=200&&active.qids.every(qid=>getQuestion(qid))&&new Set(active.qids).size===active.qids.length){
@@ -74,16 +74,14 @@ export function incompleteErrors(s,date=today()){return Object.entries(s.errors)
 function topicRank(s,t,virtual,used){let r=readiness(s,t),self=CONFIDENCE.find(c=>c.id===s.diagnostic[t.id])?.score??0,st=topicStats(s,t.id);return (r==='consolidado'?75:0)+t.order*5+self*3+(st.accuracy??0)*.05+(virtual[t.id]||0)*19+(used.has(t.id)?25:0)}
 export function buildPlan(s,start=today(),recover=false){
  if(!validDay(start))throw Error('Data de plano inválida.');
- const blocks=[],plannedCount={},usedReviews=new Set(),simulated=new Set(Object.keys(s.lessons));
- const backlog=recover?(s.plan?.blocks||[]).filter(b=>b.date<start&&!completed(s,b)):[];
+ const blocks=[],plannedCount={},simulated=new Set(Object.keys(s.lessons));
+ const backlog=recover?(s.plan?.blocks||[]).filter(b=>b.date<start&&b.kind!=='revisão'&&!completed(s,b)):[];
  const retained=recover?(s.plan?.blocks||[]).filter(b=>b.date>=start&&b.date<=addDays(start,6)&&completed(s,b)):[];
  for(let d=0;d<7;d++){
   const date=addDays(start,d),used=new Set();
   for(const p of PERIODS){let remaining=Math.max(0,int(s.routine[periodGroup(date)]?.[p.id],0,480)-retained.filter(b=>b.date===date&&b.period===p.id).reduce((n,b)=>n+b.minutes,0)),slot=0;
    while(remaining>0){const minutes=Math.min(Math.max(10,Math.min(90,s.learning?.focusMinutes||25)),remaining);let t,kind;
-    const due=dueReviews(s,date).filter(q=>!usedReviews.has(q.id));
     if(backlog.length){const past=backlog.shift();t=T[past.topic];kind=past.kind;}
-    else if(due.length&&slot%3===0){t=due[0];kind='revisão';usedReviews.add(t.id)}
     else{
      const priority=SUBJECTS.map((sub,i)=>{const st=subjectStats(s,sub.id),dayCount=blocks.filter(b=>b.date===date&&T[b.topic].subject===sub.id).length,allCount=blocks.filter(b=>T[b.topic].subject===sub.id).length,gap=st.accuracy==null?35:100-st.accuracy,base=sub.id==='mat'||sub.id==='fis'?12:sub.id==='red'?-10:0;return {id:sub.id,score:base+gap*.15-dayCount*27-allCount*5-(sub.id==='red'&&dayCount?45:0),i}}).sort((a,b)=>b.score-a.score||a.i-b.i);
      const sub=priority[0].id,list=TOPICS.filter(q=>q.subject===sub);
@@ -100,7 +98,42 @@ export function buildPlan(s,start=today(),recover=false){
  }
  return {start,blocks:[...retained,...blocks].sort((a,b)=>a.date.localeCompare(b.date)||PERIODS.findIndex(p=>p.id===a.period)-PERIODS.findIndex(p=>p.id===b.period))};
 }
-export const completed=(s,b)=>s.sessions.some(x=>x.blockId===b.id),dailyPlan=(s,date=today())=>s.plan?.blocks?.filter(b=>b.date===date)||[];
+export const completed=(s,b)=>s.sessions.some(x=>x.blockId===b.id);
+export const DAILY_REVIEW_LIMIT=2;
+const reviewPeriod=(s,date)=>[...PERIODS].reverse().find(p=>s.routine[periodGroup(date)]?.[p.id]>0)?.id||'morning';
+export function reviewAgenda(s,from=today()){
+ const finished=s.sessions.filter(x=>x.kind==='revisão'&&x.blockId.startsWith('review-daily-'));
+ const used=new Map();for(const x of finished)used.set(x.date,(used.get(x.date)||0)+1);
+ const tasks=TOPICS.filter(t=>s.reviews[t.id]).sort((a,b)=>s.reviews[a.id].due.localeCompare(s.reviews[b.id].due)||a.id.localeCompare(b.id));
+ return tasks.map(t=>{const due=s.reviews[t.id].due;let date=due<from?from:due;
+  while((used.get(date)||0)>=DAILY_REVIEW_LIMIT)date=addDays(date,1);
+  used.set(date,(used.get(date)||0)+1);
+  return {id:'review-daily-'+due+'-'+t.id,date,topic:t.id,kind:'revisão',period:reviewPeriod(s,date),minutes:10,scheduledReview:true};
+ });
+}
+export function dailyPlan(s,date=today(),from=today()){
+ const base=(s.plan?.blocks||[]).filter(b=>b.date===date&&(b.kind!=='revisão'||completed(s,b)));
+ const done=s.sessions.filter(x=>x.date===date&&x.kind==='revisão'&&x.blockId.startsWith('review-daily-')).map(x=>({id:x.blockId,date,topic:x.topic,kind:'revisão',period:reviewPeriod(s,date),minutes:x.minutes,scheduledReview:true}));
+ const pending=reviewAgenda(s,from).filter(b=>b.date===date);
+ return [...base,...done,...pending];
+}
+export function planWithReviews(s,from=today()){
+ if(!s.plan)return null;
+ return {...s.plan,blocks:Array.from({length:7},(_,i)=>dailyPlan(s,addDays(s.plan.start,i),from)).flat()};
+}
+export function findPlanBlock(s,id,from=today()){
+ return reviewAgenda(s,from).find(b=>b.id===id)||dailyPlan(s,from,from).find(b=>b.id===id)||s.plan?.blocks.find(b=>b.id===id);
+}
+export function reviewQuestions(s,topic,count=5){
+ const wrong=incompleteErrors(s).filter(e=>e.question.topic===topic).map(e=>e.question);
+ const seen=new Set(wrong.map(q=>q.id));
+ return [...wrong,...QUESTIONS.filter(q=>q.topic===topic&&!seen.has(q.id))].slice(0,count);
+}
+export function finishPlannedReview(s,b,remembered,minutes,date=today()){
+ if(!b?.scheduledReview||completed(s,b)||!T[b.topic])return false;
+ if(!completeSession(s,{topic:b.topic,minutes,kind:'revisão',blockId:b.id,date}))return false;
+ reviewTopic(s,b.topic,remembered,date);return true;
+}
 export function completeSession(s,{topic,minutes,kind='teoria',blockId='',date=today()}){
  if(!T[topic])throw Error('Assunto inválido.');
  if(blockId&&s.sessions.some(x=>x.blockId===blockId))return false;
@@ -112,6 +145,7 @@ export function reviewTopic(s,topic,remembered,date=today()){if(!T[topic])throw 
 export function recordAnswer(s,qid,choice,mode='treino',date=today()){
  const q=getQuestion(qid);if(!q||!Number.isInteger(choice)||choice<0||choice>=q.options.length)throw Error('Resposta inválida.');
  const correct=choice===q.answer;s.attempts.push({qid,topic:q.topic,subject:q.subject,choice,correct,date,mode});
+ if(mode!=='revisão'){const next=addDays(date,1),r=s.reviews[q.topic];if(!r||(!correct&&r.due>next))s.reviews[q.topic]={index:0,due:next};}
  const e=s.errors[qid];if(!correct)s.errors[qid]={date,due:addDays(date,1),count:(e?.count||0)+1,resolved:false,note:e?.note||''};else if(e&&mode==='revisão')s.errors[qid]={...e,resolved:true};
  return correct;
 }
