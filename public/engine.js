@@ -41,7 +41,7 @@ export function sanitizeState(input){
  if(obj(input.plan)&&validDay(input.plan.start)&&Array.isArray(input.plan.blocks)){
   const blocks=[],seen=new Set();
   for(const b of input.plan.blocks.slice(0,1100)){if(!b?.id||seen.has(b.id)||!T[b.topic]||!validDay(b.date)||!PERIODS.some(p=>p.id===b.period)||!['teoria','prática','revisão','redação'].includes(b.kind)||daysUntil(b.date,input.plan.start)<0||daysUntil(b.date,input.plan.start)>6)continue;seen.add(b.id);blocks.push({id:str(b.id,120),date:b.date,period:b.period,topic:b.topic,kind:b.kind,minutes:int(b.minutes,1,90)})}
-  s.plan={start:input.plan.start,blocks};
+  s.plan={start:input.plan.start,blocks,generatedOn:validDay(input.plan.generatedOn)?input.plan.generatedOn:'',version:int(input.plan.version,0,100)};
  }
  for(const w of arr(input.writings,1000)){if(!validDay(w?.date))continue;s.writings.push({id:str(w.id,120),date:w.date,prompt:str(w.prompt,300),title:str(w.title,200),lineCount:Number.isInteger(w.lineCount)&&w.lineCount>0&&w.lineCount<=200?w.lineCount:null,text:str(w.text,14000),checks:Array.isArray(w.checks)?w.checks.map(Boolean).slice(0,6):[],note:str(w.note,4000)})}
  for(const m of arr(input.mocks,2000)){if(!validDay(m?.date))continue;const scores={};for(const sub of SUBJECTS.filter(x=>x.objective)){const total=int(m.scores?.[sub.id]?.total,0,100);scores[sub.id]={right:int(m.scores?.[sub.id]?.right,0,total),total}}s.mocks.push({id:str(m.id,120),date:m.date,scores,minutes:int(m.minutes,0,600)})}
@@ -71,35 +71,59 @@ export function subjectStats(s,subject,month=null){const a=s.attempts.filter(x=>
 export function readiness(s,t){let a=topicStats(s,t.id),self=CONFIDENCE.find(c=>c.id===s.diagnostic[t.id])?.score??0;if(t.subject==='red')return s.lessons[t.id]?'praticando':'pendente';if(a.unique>=Math.min(3,QUESTIONS.filter(q=>q.topic===t.id).length)&&a.unique>0&&a.uniqueAccuracy>=80&&s.lessons[t.id])return 'consolidado';return s.lessons[t.id]||a.attempts||self>0?'em estudo':'pendente'}
 export function dueReviews(s,date=today()){return TOPICS.filter(t=>s.reviews[t.id]?.due<=date).sort((a,b)=>s.reviews[a.id].due.localeCompare(s.reviews[b.id].due))}
 export function incompleteErrors(s,date=today()){return Object.entries(s.errors).filter(([id,e])=>getQuestion(id)&&!e.resolved).map(([id,e])=>({question:getQuestion(id),...e,overdue:e.due<=date})).sort((a,b)=>a.due.localeCompare(b.due))}
-function topicRank(s,t,virtual,used){let r=readiness(s,t),self=CONFIDENCE.find(c=>c.id===s.diagnostic[t.id])?.score??0,st=topicStats(s,t.id);return (r==='consolidado'?75:0)+t.order*5+self*3+(st.accuracy??0)*.05+(virtual[t.id]||0)*19+(used.has(t.id)?25:0)}
+// Os fundamentos simples recebem apenas uma aula; as dificuldades recebem prática direcionada.
+const EASY_TOPICS=new Set(['mat-z01','mat-z02','mat-z03','fis-z01','por-z01','por-z02','eng-z01','eng-z02','red-z01']);
+export const easyTopic=id=>EASY_TOPICS.has(id);
+const mastered=(s,t)=>s.diagnostic[t.id]==='secure'||(s.lessons[t.id]&&(t.subject==='red'||(topicStats(s,t.id).unique>=Math.min(3,QUESTIONS.filter(q=>q.topic===t.id).length)&&topicStats(s,t.id).uniqueAccuracy>=80)));
+const weak=(s,t)=>{const st=topicStats(s,t.id);return st.unique>=2&&st.uniqueAccuracy<80};
+export const PLAN_VERSION=3;
 export function buildPlan(s,start=today(),recover=false){
  if(!validDay(start))throw Error('Data de plano inválida.');
- const blocks=[],plannedCount={},simulated=new Set(Object.keys(s.lessons));
- const backlog=recover?(s.plan?.blocks||[]).filter(b=>b.date<start&&b.kind!=='revisão'&&!completed(s,b)):[];
- const retained=recover?(s.plan?.blocks||[]).filter(b=>b.date>=start&&b.date<=addDays(start,6)&&completed(s,b)):[];
+ const blocks=[],projected=new Set(TOPICS.filter(t=>s.lessons[t.id]||mastered(s,t)).map(t=>t.id)),plannedTheory=new Map(),plannedPractice=new Set(),topicDates=new Set();
+ const activeId=s.workspace?.selectedBlockId;
+ const retained=recover?(s.plan?.blocks||[]).filter(b=>b.kind!=='revisão'&&b.date>=start&&b.date<=addDays(start,6)&&(completed(s,b)||(b.id===activeId&&b.date===start))):[];
+ for(const b of retained){topicDates.add(b.date+'|'+b.topic);if(b.kind==='teoria'){projected.add(b.topic);plannedTheory.set(b.topic,b.date)}}
  for(let d=0;d<7;d++){
-  const date=addDays(start,d),used=new Set();
-  for(const p of PERIODS){let remaining=Math.max(0,int(s.routine[periodGroup(date)]?.[p.id],0,480)-retained.filter(b=>b.date===date&&b.period===p.id).reduce((n,b)=>n+b.minutes,0)),slot=0;
-   while(remaining>0){const minutes=Math.min(Math.max(10,Math.min(90,s.learning?.focusMinutes||25)),remaining);let t,kind;
-    if(backlog.length){const past=backlog.shift();t=T[past.topic];kind=past.kind;}
-    else{
-     const priority=SUBJECTS.map((sub,i)=>{const st=subjectStats(s,sub.id),dayCount=blocks.filter(b=>b.date===date&&T[b.topic].subject===sub.id).length,allCount=blocks.filter(b=>T[b.topic].subject===sub.id).length,gap=st.accuracy==null?35:100-st.accuracy,base=sub.id==='mat'||sub.id==='fis'?12:sub.id==='red'?-10:0;return {id:sub.id,score:base+gap*.15-dayCount*27-allCount*5-(sub.id==='red'&&dayCount?45:0),i}}).sort((a,b)=>b.score-a.score||a.i-b.i);
-     const sub=priority[0].id,list=TOPICS.filter(q=>q.subject===sub);
-     let eligible=list.filter(q=>q.prereq.every(id=>{const prev=T[id],stats=topicStats(s,id);return s.diagnostic[id]==='secure'||(s.lessons[id]&&(prev.subject==='red'||(stats.unique>=Math.min(2,QUESTIONS.filter(x=>x.topic===id).length)&&stats.uniqueAccuracy>=70)))}));
-     if(!eligible.length)eligible=[list[0]];
-     t=[...eligible].sort((a,b)=>topicRank(s,a,plannedCount,used)-topicRank(s,b,plannedCount,used))[0];
-     kind=!simulated.has(t.id)?'teoria':sub==='red'?'redação':'prática';
+  const date=addDays(start,d),dayMinutes=PERIODS.reduce((n,p)=>n+int(s.routine[periodGroup(date)]?.[p.id],0,480),0);
+  const maxBlocks=Math.max(1,Math.min(5,Math.ceil(dayMinutes/40)));
+  for(const p of PERIODS){
+   let remaining=Math.max(0,int(s.routine[periodGroup(date)]?.[p.id],0,480)-retained.filter(b=>b.date===date&&b.period===p.id).reduce((n,b)=>n+b.minutes,0)),slot=0;
+   const targetSlots=Math.max(Math.ceil(remaining/90),Math.min(maxBlocks,Math.max(1,Math.round(remaining/Math.max(1,dayMinutes)*maxBlocks))));
+   while(remaining>0){
+    const candidates=[];
+    for(const sub of SUBJECTS){
+     const list=TOPICS.filter(t=>t.subject===sub.id);
+     const fresh=list.find(t=>!projected.has(t.id)&&t.prereq.every(id=>projected.has(id))&&!topicDates.has(date+'|'+t.id));
+     const needs=list.find(t=>projected.has(t.id)&&!mastered(s,t)&&!plannedPractice.has(t.id)&&!topicDates.has(date+'|'+t.id)&&((weak(s,t))||(!easyTopic(t.id)&&((plannedTheory.has(t.id)&&plannedTheory.get(t.id)<date)||s.lessons[t.id]))));
+     const repeatsToday=blocks.filter(b=>b.date===date&&b.kind!=='teoria').length;
+     const t=(needs&&(weak(s,needs)||repeatsToday<2)?needs:fresh)||needs;
+     if(!t)continue;
+     const dayCount=[...blocks,...retained].filter(b=>b.date===date&&T[b.topic].subject===sub.id).length;
+     const totalCount=blocks.filter(b=>T[b.topic].subject===sub.id).length;
+     const st=subjectStats(s,sub.id),score=(sub.id==='mat'||sub.id==='fis'?9:0)+(st.accuracy==null?0:(100-st.accuracy)*.08)-dayCount*75-totalCount*3+(needs&&weak(s,t)?10:0);
+     candidates.push({t,kind:t===needs?(sub.id==='red'?'redação':'prática'):'teoria',score});
     }
-    let blockId=date+'-'+p.id+'-'+slot+'-'+t.id;while(retained.some(b=>b.id===blockId))blockId+='-recovery';blocks.push({id:blockId,date,period:p.id,topic:t.id,kind,minutes});
-    if(kind==='teoria')simulated.add(t.id);
-    plannedCount[t.id]=(plannedCount[t.id]||0)+1;used.add(t.id);remaining-=minutes;slot++;
+    if(!candidates.length)break;
+    candidates.sort((a,b)=>b.score-a.score||a.t.order-b.t.order);
+    const {t,kind}=candidates[0],minutes=Math.min(90,Math.max(1,Math.ceil(remaining/Math.max(1,targetSlots-slot))));
+    let blockId=date+'-'+p.id+'-'+slot+'-'+t.id;while(retained.some(b=>b.id===blockId))blockId+='-recovery';
+    blocks.push({id:blockId,date,period:p.id,topic:t.id,kind,minutes});
+    topicDates.add(date+'|'+t.id);
+    if(kind==='teoria'){projected.add(t.id);plannedTheory.set(t.id,date)}else plannedPractice.add(t.id);
+    remaining-=minutes;slot++;
    }
   }
  }
- return {start,blocks:[...retained,...blocks].sort((a,b)=>a.date.localeCompare(b.date)||PERIODS.findIndex(p=>p.id===a.period)-PERIODS.findIndex(p=>p.id===b.period))};
+ return {start,generatedOn:start,version:PLAN_VERSION,blocks:[...retained,...blocks].sort((a,b)=>a.date.localeCompare(b.date)||PERIODS.findIndex(p=>p.id===a.period)-PERIODS.findIndex(p=>p.id===b.period))};
+}
+export function refreshAdaptivePlan(s,date=today()){
+ if(!s.plan||(s.plan.generatedOn===date&&s.plan.version===PLAN_VERSION))return false;
+ const old=s.plan,next=buildPlan(s,date,true),end=addDays(old.start,6);
+ if(old.start<=date&&date<=end){next.start=old.start;next.blocks=[...old.blocks.filter(b=>b.date<date),...next.blocks.filter(b=>b.date<=end)];}
+ s.plan=next;return true;
 }
 export const completed=(s,b)=>s.sessions.some(x=>x.blockId===b.id);
-export const DAILY_REVIEW_LIMIT=2;
+export const DAILY_REVIEW_LIMIT=1;
 const reviewPeriod=(s,date)=>[...PERIODS].reverse().find(p=>s.routine[periodGroup(date)]?.[p.id]>0)?.id||'morning';
 export function reviewAgenda(s,from=today()){
  const finished=s.sessions.filter(x=>x.kind==='revisão'&&x.blockId.startsWith('review-daily-'));
@@ -112,7 +136,7 @@ export function reviewAgenda(s,from=today()){
  });
 }
 export function dailyPlan(s,date=today(),from=today()){
- const base=(s.plan?.blocks||[]).filter(b=>b.date===date&&(b.kind!=='revisão'||completed(s,b)));
+ const base=(s.plan?.blocks||[]).filter(b=>b.date===date&&(b.kind!=='revisão'||(date<from&&completed(s,b))));
  const done=s.sessions.filter(x=>x.date===date&&x.kind==='revisão'&&x.blockId.startsWith('review-daily-')).map(x=>({id:x.blockId,date,topic:x.topic,kind:'revisão',period:reviewPeriod(s,date),minutes:x.minutes,scheduledReview:true}));
  const pending=reviewAgenda(s,from).filter(b=>b.date===date);
  return [...base,...done,...pending];
@@ -132,7 +156,7 @@ export function reviewQuestions(s,topic,count=5){
 export function finishPlannedReview(s,b,remembered,minutes,date=today()){
  if(!b?.scheduledReview||completed(s,b)||!T[b.topic])return false;
  if(!completeSession(s,{topic:b.topic,minutes,kind:'revisão',blockId:b.id,date}))return false;
- reviewTopic(s,b.topic,remembered,date);return true;
+ if(remembered&&easyTopic(b.topic))delete s.reviews[b.topic];else reviewTopic(s,b.topic,remembered,date);return true;
 }
 export function completeSession(s,{topic,minutes,kind='teoria',blockId='',date=today()}){
  if(!T[topic])throw Error('Assunto inválido.');
@@ -140,12 +164,12 @@ export function completeSession(s,{topic,minutes,kind='teoria',blockId='',date=t
  s.sessions.push({id:uid(),blockId,topic,date,kind,minutes:int(minutes,1,480)});
  if(kind==='teoria')markLesson(s,topic,date);return true;
 }
-export function markLesson(s,topic,date=today()){if(!T[topic])throw Error('Assunto inválido.');s.lessons[topic]={date};if(!s.reviews[topic])s.reviews[topic]={index:0,due:addDays(date,INTERVALS[0])}}
+export function markLesson(s,topic,date=today()){if(!T[topic])throw Error('Assunto inválido.');s.lessons[topic]={date};if(!s.reviews[topic]&&!(easyTopic(topic)&&s.sessions.some(x=>x.topic===topic&&x.kind==='revisão'&&x.blockId.startsWith('review-daily-'))))s.reviews[topic]={index:0,due:addDays(date,INTERVALS[0])}}
 export function reviewTopic(s,topic,remembered,date=today()){if(!T[topic])throw Error('Assunto inválido.');const index=remembered?Math.min((s.reviews[topic]?.index??0)+1,INTERVALS.length-1):0;s.reviews[topic]={index,due:addDays(date,INTERVALS[index])};return s.reviews[topic]}
 export function recordAnswer(s,qid,choice,mode='treino',date=today()){
  const q=getQuestion(qid);if(!q||!Number.isInteger(choice)||choice<0||choice>=q.options.length)throw Error('Resposta inválida.');
  const correct=choice===q.answer;s.attempts.push({qid,topic:q.topic,subject:q.subject,choice,correct,date,mode});
- if(mode!=='revisão'){const next=addDays(date,1),r=s.reviews[q.topic];if(!r||(!correct&&r.due>next))s.reviews[q.topic]={index:0,due:next};}
+ if(mode!=='revisão'){const next=addDays(date,1),r=s.reviews[q.topic];if((!r&&(!correct||!easyTopic(q.topic)||!s.sessions.some(x=>x.topic===q.topic&&x.kind==='revisão'&&x.blockId.startsWith('review-daily-'))))||(r&&!correct&&r.due>next))s.reviews[q.topic]={index:0,due:next};}
  const e=s.errors[qid];if(!correct)s.errors[qid]={date,due:addDays(date,1),count:(e?.count||0)+1,resolved:false,note:e?.note||''};else if(e&&mode==='revisão')s.errors[qid]={...e,resolved:true};
  return correct;
 }
