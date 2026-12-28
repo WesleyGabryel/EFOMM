@@ -19,12 +19,12 @@ test('four real exam booklets, all 320 items mapped to the correct color and sav
  const s=E.initialState();const q=EXAM_ITEMS[0];s.officialAttempts[q.id]={choice:'A',date:'2026-12-27'};s.officialAttempts.fake={choice:'B',date:'2026-12-27'};
  assert.deepEqual(E.sanitizeState(s).officialAttempts,{[q.id]:{choice:'A',date:'2026-12-27'}});
 });
-test('baseline results, 15-minute blocks, overdue recovery and retention',()=>{
+test('baseline results, 15-minute focus preference, grouped topics and recovery',()=>{
  const s=E.initialState();s.learning.focusMinutes=15;
  for(const q of DIAGNOSTIC_ITEMS)s.baseline.answers[q.id]=-1;
  assert.equal(assessmentResults(s.baseline.answers).reduce((n,x)=>n+x.unknown,0),26);
  s.diagnostic=diagnosticMap(s);assert(Object.values(s.diagnostic).every(x=>x==='never'));
- const p=E.buildPlan(s,'2027-01-04');assert(p.blocks.every(x=>x.minutes<=15));assert.equal(p.blocks.reduce((n,x)=>n+x.minutes,0),1560);
+ const p=E.buildPlan(s,'2027-01-04');assert(p.blocks.every(x=>x.minutes<=90));assert.equal(s.learning.focusMinutes,15);assert.equal(E.sanitizeState(s).learning.focusMinutes,15);assert.equal(p.blocks.reduce((n,x)=>n+x.minutes,0),1560);
  s.plan=p;let b=p.blocks[0];E.completeSession(s,{topic:b.topic,minutes:b.minutes,blockId:b.id,date:b.date,kind:b.kind});
  const next=E.buildPlan(s,'2027-01-04',true);assert(next.blocks.some(x=>x.id===b.id));assert.equal(new Set(next.blocks.map(x=>x.id)).size,next.blocks.length);
 });
