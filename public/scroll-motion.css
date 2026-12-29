@@ -1,0 +1,31 @@
+/* Efeitos de rolagem independentes do conteúdo e da lógica de estudo. */
+@media (prefers-reduced-motion:no-preference){
+  .layout .content{animation:none}
+  .layout .content .topic-card,.layout .content .source-card{animation:none}
+  .layout .content .topic-card:hover,.layout .content .source-card:hover{transform:none}
+  .efomm-scroll-piece{
+    translate:var(--ef-x,0px) var(--ef-y,0px);
+    scale:var(--ef-scale,1);
+    opacity:var(--ef-opacity,1);
+    transform-origin:50% 0%;
+    /* Os valores vêm diretamente da posição do scroll, sem atraso. */
+  }
+  .efomm-scroll-piece:focus-within{translate:none;scale:none;opacity:1}
+  .layout .topbar::after{
+    content:"";position:absolute;bottom:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,#227db5,#62b9e9,#cfac63);
+    transform:scaleX(var(--ef-reading,0));transform-origin:left;
+    pointer-events:none;z-index:1
+  }
+  .layout .hero:before{
+    background-position:50% calc(50% + var(--ef-hero-offset,0px));
+    scale:var(--ef-hero-zoom,1);
+    transform-origin:50% 50%;
+  }
+  .layout .hero .hero-side{translate:0 var(--ef-hero-side,0px)}
+  .layout .hero .hero-side:focus-within{translate:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .efomm-scroll-piece{translate:none!important;scale:none!important;opacity:1!important}
+  .layout .topbar::after{display:none}
+}
